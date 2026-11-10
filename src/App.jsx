@@ -8,6 +8,7 @@ import { useRoute } from './lib/router.js'
 
 const MaterialView = lazy(() => import('./components/MaterialView.jsx'))
 const CardsPage = lazy(() => import('./components/CardsPage.jsx'))
+const TestPage = lazy(() => import('./components/TestPage.jsx'))
 
 function NotFound({ message }) {
   return (
@@ -48,6 +49,9 @@ export default function App() {
     } else if (route.name === 'cards') {
       const material = getMaterial(route.id)
       document.title = material ? `Проверка знаний — ${material.title} — ${site.title}` : site.title
+    } else if (route.name === 'test') {
+      const material = getMaterial(route.id)
+      document.title = material ? `Тест — ${material.title} — ${site.title}` : site.title
     } else if (route.name === 'subject') {
       const subject = getSubject(route.id)
       document.title = subject ? `${subject.name} — ${site.title}` : site.title
@@ -81,6 +85,15 @@ export default function App() {
     page = material ? (
       <Suspense fallback={<p className="empty">Загрузка карточек…</p>}>
         <CardsPage material={material} />
+      </Suspense>
+    ) : (
+      <NotFound message="Материал не найден" />
+    )
+  } else if (route.name === 'test') {
+    const material = getMaterial(route.id)
+    page = material ? (
+      <Suspense fallback={<p className="empty">Загрузка теста…</p>}>
+        <TestPage material={material} />
       </Suspense>
     ) : (
       <NotFound message="Материал не найден" />

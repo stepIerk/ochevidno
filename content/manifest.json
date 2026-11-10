@@ -6,13 +6,14 @@
     "exam": "Экзаменационные вопросы",
     "lectures": "Разбор лекций",
     "kr": "Контрольная работа",
-    "other": "Прочее"
+    "other": "Прочее",
+    "table": "Таблица"
   },
   "subjects": [
     {
       "id": "matan",
       "name": "Математический анализ",
-      "description": "Коллоквиум 1 семестр",
+      "description": "Коллоквиум 1 семестр, интегралы",
       "materials": [
         {
           "id": "matan-kolloquium-1",
@@ -20,6 +21,13 @@
           "type": "colloquium",
           "file": "matan/kolok1.md",
           "cards": "matan/kolok1.cards.md"
+        },
+        {
+          "id": "matan-integrals",
+          "title": "Таблица интегралов",
+          "type": "table",
+          "file": "matan/integrals.md",
+          "test": "matan/integrals.test.md"
         }
       ]
     },
@@ -61,6 +69,5 @@
         }
       ]
     }
-    
   ]
 }

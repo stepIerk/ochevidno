@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
 import { ArrowUpRight, FolderOpen } from 'lucide-react'
 import { allMaterials, site, subjects, typeLabel } from '../lib/content.js'
+import { getTestStats } from '../lib/stats.js'
+import { testHref } from '../lib/router.js'
 import { subjectHref } from '../lib/router.js'
 import MaterialList from './MaterialList.jsx'
 
@@ -43,8 +45,8 @@ export default function Home() {
       <span className="home-theta" aria-hidden="true">Θ</span>
       <section className="hero">
         <p className="hero-badge">
-          <span className="hero-badge-version">v1.1</span>
-          <span>Кр линал и иконка для выноса как приложение на iOS</span>
+          <span className="hero-badge-version">v1.2</span>
+          <span>Тесты интегралов, математическая клавиатура и статистика</span>
         </p>
         <h1>{site.title}</h1>
         {site.subtitle && <p className="hero-subtitle">{site.subtitle}</p>}
@@ -71,6 +73,48 @@ export default function Home() {
           </a>
         ))}
       </section>
+
+      {allMaterials.some((material) => material.hasTest) && (
+        <section className="mini-tests">
+          <div className="mini-tests-head">
+            <h2>Мини-тесты</h2>
+          </div>
+          <div className="mini-tests-grid">
+            {allMaterials
+              .filter((material) => material.hasTest)
+              .map((material) => {
+                const stats = getTestStats(material.id)
+                const percent = stats ? Math.round((stats.bestCorrect / stats.bestTotal) * 100) : 0
+                const radius = 28
+                const circumference = 2 * Math.PI * radius
+                const offset = circumference * (1 - percent / 100)
+                return (
+                  <a key={material.id} className="mini-test-card" href={testHref(material.id)}>
+                    <div className="mini-test-ring">
+                      <svg viewBox="0 0 72 72" aria-hidden="true">
+                        <circle className="track" cx="36" cy="36" r={radius} />
+                        <circle
+                          className="value"
+                          cx="36"
+                          cy="36"
+                          r={radius}
+                          strokeDasharray={circumference}
+                          strokeDashoffset={offset}
+                        />
+                      </svg>
+                      <span className="mini-test-ring-label">{percent}%</span>
+                    </div>
+                    <span className="mini-test-title">{material.title}</span>
+                    <span className="mini-test-meta">
+                      {stats ? `${stats.bestCorrect}/${stats.bestTotal}` : `0/${material.testCount}`}
+                      {stats ? ` · ${stats.attempts} попыток` : ''}
+                    </span>
+                  </a>
+                )
+              })}
+          </div>
+        </section>
+      )}
 
       <section className="materials-section">
         <div className="section-head">

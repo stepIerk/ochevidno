@@ -12,6 +12,7 @@ function parseHash() {
   if (segments[0] === 'm' && segments[1]) return { name: 'material', id: segments[1], query }
   if (segments[0] === 's' && segments[1]) return { name: 'subject', id: segments[1], query }
   if (segments[0] === 'cards' && segments[1]) return { name: 'cards', id: segments[1], query }
+  if (segments[0] === 'test' && segments[1]) return { name: 'test', id: segments[1], query }
   return { name: 'notfound', id: null, query }
 }
 
@@ -42,4 +43,8 @@ export function subjectHref(id) {
 
 export function cardsHref(id) {
   return `#/cards/${encodeURIComponent(id)}`
+}
+
+export function testHref(id) {
+  return `#/test/${encodeURIComponent(id)}`
 }
