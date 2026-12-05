@@ -7,7 +7,8 @@
     "lectures": "Разбор лекций",
     "kr": "Контрольная работа",
     "other": "Прочее",
-    "table": "Таблица"
+    "table": "Таблица",
+    "pdf": "PDF"
   },
   "subjects": [
     {
@@ -28,6 +29,13 @@
           "type": "table",
           "file": "matan/integrals.md",
           "test": "matan/integrals.test.md"
+        },
+        {
+          "id": "teormin",
+          "title": "Теормин 1 семестр",
+          "type": "exam",
+          "file": "matan/teormin.md",
+          "cards": "matan/teormin.cards.md"
         }
       ]
     },

@@ -18,10 +18,14 @@ export default function MaterialList({ materials, showSubject = false }) {
                 <span className="material-row-meta">
                   <TypeBadge type={material.type} />
                   {showSubject && <span className="material-row-subject">{material.subjectName}</span>}
-                  <span className="material-row-stat">
-                    <Clock size={13} aria-hidden="true" />
-                    {stats.minutes} мин
-                  </span>
+                  {material.pdf ? (
+                    <span className="material-row-stat">PDF</span>
+                  ) : (
+                    <span className="material-row-stat">
+                      <Clock size={13} aria-hidden="true" />
+                      {stats.minutes} мин
+                    </span>
+                  )}
                   {material.hasTest && (
                     <span className="material-row-stat">
                       <FileCheck size={13} aria-hidden="true" />

@@ -2319,6 +2319,86 @@ mark {
 
 /* ---------- misc ---------- */
 
+.format-guide {
+  margin: 8px 0 32px;
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+}
+
+.format-guide-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.format-guide-title {
+  margin: 0;
+}
+
+.format-guide-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+  text-align: left;
+  font-size: 1.05rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.format-guide-toggle svg {
+  color: var(--muted);
+  transition: transform 0.18s ease;
+}
+
+.format-guide-toggle svg.is-open {
+  transform: rotate(180deg);
+}
+
+.format-guide-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.format-guide-copy:hover {
+  color: var(--fg);
+  border-color: var(--border-strong);
+}
+
+.format-guide-body {
+  max-width: 760px;
+  margin-top: 10px;
+  padding: 4px 4px 8px;
+  font-size: 15px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-soft);
+}
+
+.format-guide-body h1 {
+  font-size: 1.35rem;
+}
+
+.format-guide-body h2 {
+  font-size: 1.12rem;
+  padding-top: 1em;
+}
+
 .empty {
   color: var(--muted);
 }
@@ -2493,5 +2573,121 @@ mark {
 
   .footer {
     margin-top: 56px;
+  }
+}
+
+/* ---------- pdf viewer ---------- */
+.pdf-view {
+  max-width: 1180px;
+  margin: 0 auto;
+}
+
+.pdf-toolbar {
+  position: sticky;
+  top: var(--header-h);
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 10px 0;
+  margin-bottom: 14px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+}
+
+.pdf-nav,
+.pdf-zoom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pdf-page-input {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.pdf-page-input input {
+  width: 56px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: 13px;
+  text-align: center;
+}
+
+.pdf-zoom-value {
+  min-width: 48px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.pdf-stage {
+  display: flex;
+  justify-content: center;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-soft);
+  overflow: auto;
+}
+
+.pdf-stage .react-pdf__Document {
+  display: flex;
+  justify-content: center;
+}
+
+.pdf-stage .react-pdf__Page {
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
+  border-radius: 8px;
+  overflow: hidden;
+  background: #fff;
+}
+
+[data-theme='dark'] .pdf-stage .react-pdf__Page {
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+}
+
+.pdf-stage canvas {
+  height: auto !important;
+}
+
+.pdf-loading,
+.pdf-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 240px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.pdf-error-detail {
+  font-size: 12.5px;
+  color: var(--muted);
+  max-width: 48ch;
+  word-break: break-word;
+}
+
+@media (max-width: 640px) {
+  .pdf-toolbar {
+    justify-content: center;
+  }
+  .pdf-stage {
+    padding: 10px;
   }
 }

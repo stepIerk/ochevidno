@@ -13,8 +13,8 @@ function wordsOf(text) {
 
 function buildIndex() {
   return allMaterials.map((material) => {
-    const text = toPlainText(material.raw)
-    const headings = extractToc(material.raw, 6)
+    const text = material.raw ? toPlainText(material.raw) : ''
+    const headings = material.raw ? extractToc(material.raw, 6) : []
       .map((item) => item.text)
       .join(' · ')
     return {

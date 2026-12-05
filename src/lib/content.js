@@ -9,6 +9,12 @@ const modules = import.meta.glob('/content/**/*.md', {
   import: 'default',
 })
 
+const pdfModules = import.meta.glob('/content/**/*.pdf', {
+  eager: true,
+  query: '?url',
+  import: 'default',
+})
+
 export const site = {
   title: manifest.title ?? 'Материалы',
   subtitle: manifest.subtitle ?? '',
@@ -33,20 +39,35 @@ function loadRaw(file) {
   return raw
 }
 
+function loadPdf(file) {
+  if (typeof file !== 'string' || file === '') return null
+  if (/^https?:/i.test(file) || file.startsWith('/')) return file
+  const key = '/content/' + file.replace(/^\.?\//, '')
+  const url = pdfModules[key]
+  if (typeof url !== 'string') {
+    console.warn(`[content] Не найден PDF: content/${file} — проверьте поле "pdf"/"file" в manifest.json`)
+    return null
+  }
+  return url
+}
+
 export const subjects = (manifest.subjects ?? []).map((subject, subjectIndex) => {
   const materials = (subject.materials ?? []).map((material, index) => {
-    const raw = loadRaw(material.file)
+    const pdfField = material.pdf ?? (typeof material.file === 'string' && material.file.toLowerCase().endsWith('.pdf') ? material.file : null)
+    const raw = pdfField ? null : loadRaw(material.file)
+    const pdf = loadPdf(pdfField)
     const cards = parseCards(loadRaw(material.cards))
     const tests = parseTests(loadRaw(material.test))
     return {
       ...material,
       raw,
+      pdf,
       cards,
       cardsCount: cards.length,
       tests,
       testCount: tests.length,
       hasTest: tests.length > 0,
-      available: raw != null,
+      available: raw != null || pdf != null,
       index,
       subjectId: subject.id,
       subjectName: subject.name,
@@ -89,8 +110,8 @@ const statsCache = new Map()
 
 export function materialStats(material) {
   if (statsCache.has(material.id)) return statsCache.get(material.id)
-  const text = toPlainText(material.raw)
-  const words = text ? text.split(/\s+/).length : 0
+  const text = material.raw ? toPlainText(material.raw) : ''
+  const words = text ? text.split(/\\s+/).length : 0
   const stats = { words, minutes: Math.max(1, Math.round(words / 180)) }
   statsCache.set(material.id, stats)
   return stats

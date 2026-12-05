@@ -7,6 +7,7 @@ import { getMaterial, getSubject, site } from './lib/content.js'
 import { useRoute } from './lib/router.js'
 
 const MaterialView = lazy(() => import('./components/MaterialView.jsx'))
+const PdfView = lazy(() => import('./components/PdfView.jsx'))
 const CardsPage = lazy(() => import('./components/CardsPage.jsx'))
 const TestPage = lazy(() => import('./components/TestPage.jsx'))
 
@@ -68,11 +69,15 @@ export default function App() {
     const initialQuery = route.query.get('q') ?? ''
     page = material ? (
       <Suspense fallback={<p className="empty">Загрузка материала…</p>}>
-        <MaterialView
-          key={`${material.id}?${initialQuery}`}
-          material={material}
-          initialQuery={initialQuery}
-        />
+        {material.pdf ? (
+          <PdfView key={material.id} material={material} />
+        ) : (
+          <MaterialView
+            key={`${material.id}?${initialQuery}`}
+            material={material}
+            initialQuery={initialQuery}
+          />
+        )}
       </Suspense>
     ) : (
       <NotFound message="Материал не найден" />
@@ -109,7 +114,7 @@ export default function App() {
       <footer className="footer">
         <div className="page footer-inner">
           <span>{site.title}</span>
-          <span>made by 118</span>
+          <span>made for 118</span>
           <span className="footer-muted">{new Date().getFullYear()}</span>
         </div>
       </footer>

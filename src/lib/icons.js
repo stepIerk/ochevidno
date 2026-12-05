@@ -6,4 +6,5 @@ export const typeIcons = {
   lectures: BookOpen,
   other: FileText,
   kr: Pen,
+  pdf: FileText,
 }

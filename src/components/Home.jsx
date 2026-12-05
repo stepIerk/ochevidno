@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react'
-import { ArrowUpRight, FolderOpen } from 'lucide-react'
+import { ArrowUpRight, Check, ChevronDown, Copy, FolderOpen } from 'lucide-react'
 import { allMaterials, site, subjects, typeLabel } from '../lib/content.js'
 import { getTestStats } from '../lib/stats.js'
 import { testHref } from '../lib/router.js'
 import { subjectHref } from '../lib/router.js'
 import MaterialList from './MaterialList.jsx'
+import Markdown from './Markdown.jsx'
+import contentFormat from '../../CONTENT_FORMAT.md?raw'
 
 const ALL = 'all'
 
@@ -18,6 +20,18 @@ function plural(count, one, few, many) {
 
 export default function Home() {
   const [filter, setFilter] = useState(ALL)
+  const [copied, setCopied] = useState(false)
+  const [formatOpen, setFormatOpen] = useState(false)
+
+  async function copyFormat() {
+    try {
+      await navigator.clipboard.writeText(contentFormat)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      setCopied(false)
+    }
+  }
 
   const typesPresent = useMemo(() => {
     const seen = []
@@ -45,8 +59,8 @@ export default function Home() {
       <span className="home-theta" aria-hidden="true">Θ</span>
       <section className="hero">
         <p className="hero-badge">
-          <span className="hero-badge-version">v1.2</span>
-          <span>Тесты интегралов, математическая клавиатура и статистика</span>
+          <span className="hero-badge-version">v1.3</span>
+          <span>Теормин 1 семестра по матану и инструкция по формату материалов</span>
         </p>
         <h1>{site.title}</h1>
         {site.subtitle && <p className="hero-subtitle">{site.subtitle}</p>}
@@ -148,6 +162,31 @@ export default function Home() {
           </div>
         ))}
         {groups.length === 0 && <p className="empty">Материалов пока нет.</p>}
+      </section>
+
+      <section className="format-guide">
+        <div className="format-guide-head">
+          <h2 className="format-guide-title">
+            <button
+              type="button"
+              className="format-guide-toggle"
+              onClick={() => setFormatOpen((v) => !v)}
+              aria-expanded={formatOpen}
+            >
+              <ChevronDown size={16} className={formatOpen ? 'is-open' : ''} aria-hidden="true" />
+              Формат материалов(для ии)
+            </button>
+          </h2>
+          <button type="button" className="format-guide-copy" onClick={copyFormat}>
+            {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+            {copied ? 'Скопировано' : 'Скопировать md'}
+          </button>
+        </div>
+        {formatOpen && (
+          <div className="md format-guide-body">
+            <Markdown source={contentFormat} />
+          </div>
+        )}
       </section>
     </div>
   )
