@@ -60,7 +60,7 @@ export default function Home() {
       <section className="hero">
         <p className="hero-badge">
           <span className="hero-badge-version">v1.3</span>
-          <span>Теормин 1 семестра по матану и инструкция по формату материалов</span>
+          <span>Теормин по матану и практикум на ЭВМ</span>
         </p>
         <h1>{site.title}</h1>
         {site.subtitle && <p className="hero-subtitle">{site.subtitle}</p>}

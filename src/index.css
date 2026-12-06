@@ -1391,6 +1391,41 @@ mark {
   text-transform: lowercase;
 }
 
+.code-block-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.code-block-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border: 1px solid var(--code-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--code-muted);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  line-height: 1.5;
+  text-transform: uppercase;
+  cursor: pointer;
+  opacity: 0.75;
+  transition: opacity 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.code-block:hover .code-block-copy,
+.code-block-copy:focus-visible {
+  opacity: 1;
+}
+
+.code-block-copy:hover {
+  color: var(--code-fg);
+  border-color: var(--code-muted);
+}
+
 .md .code-block pre {
   margin: 0;
   padding: 14px 16px;

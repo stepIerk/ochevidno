@@ -1,4 +1,5 @@
-import { memo, useMemo } from 'react'
+import { memo, useEffect, useMemo, useState } from 'react'
+import { Check, Copy } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import rehypeKatex from 'rehype-katex'
 import rehypeRaw from 'rehype-raw'
@@ -66,6 +67,7 @@ function codeText(value) {
 function MarkdownPre({ children }) {
   const [settings] = useCodeSettings()
   const { highlight, autoDetect, theme } = settings
+  const [copied, setCopied] = useState(false)
   const list = Array.isArray(children) ? children : [children]
   const element = list.find((child) => child && typeof child === 'object' && child.props)
   const className = element?.props?.className ?? ''
@@ -79,6 +81,21 @@ function MarkdownPre({ children }) {
     ? { dangerouslySetInnerHTML: { __html: result.html } }
     : { children: text }
 
+  async function copyCode() {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopied(true)
+    } catch {
+      setCopied(false)
+    }
+  }
+
+  useEffect(() => {
+    if (!copied) return
+    const timer = setTimeout(() => setCopied(false), 2000)
+    return () => clearTimeout(timer)
+  }, [copied])
+
   return (
     <div
       className="code-block"
@@ -86,7 +103,13 @@ function MarkdownPre({ children }) {
     >
       <div className="code-block-head">
         <span className="code-block-lang">{codeLanguageLabel(result.language || language)}</span>
-        {result.auto && <span className="code-block-auto">авто</span>}
+        <span className="code-block-tools">
+          {result.auto && <span className="code-block-auto">авто</span>}
+          <button type="button" className="code-block-copy" onClick={copyCode}>
+            {copied ? <Check size={12} aria-hidden="true" /> : <Copy size={12} aria-hidden="true" />}
+            {copied ? 'Скопировано' : 'Копировать'}
+          </button>
+        </span>
       </div>
       <pre>
         <code
