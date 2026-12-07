@@ -59,8 +59,8 @@ export default function Home() {
       <span className="home-theta" aria-hidden="true">Θ</span>
       <section className="hero">
         <p className="hero-badge">
-          <span className="hero-badge-version">v1.3</span>
-          <span>Теормин по матану и практикум на ЭВМ</span>
+          <span className="hero-badge-version">v1.4</span>
+          <span>Новый режим карточек для теормина</span>
         </p>
         <h1>{site.title}</h1>
         {site.subtitle && <p className="hero-subtitle">{site.subtitle}</p>}

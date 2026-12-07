@@ -89,7 +89,7 @@ export default function App() {
     const material = getMaterial(route.id)
     page = material ? (
       <Suspense fallback={<p className="empty">Загрузка карточек…</p>}>
-        <CardsPage material={material} />
+        <CardsPage key={material.id} material={material} />
       </Suspense>
     ) : (
       <NotFound message="Материал не найден" />
