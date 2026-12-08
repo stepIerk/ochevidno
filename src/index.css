@@ -1629,6 +1629,11 @@ mark {
   padding: 0 1px;
 }
 
+/* pdf.js text layer hides text color, so re-declare it with enough specificity */
+.textLayer .md-hit {
+  color: var(--mark-fg);
+}
+
 .md-hit-active {
   outline: 2px solid var(--fg);
   outline-offset: 1px;
@@ -2648,6 +2653,15 @@ mark {
     width: 100%;
   }
 
+  .pdf-toolbar .find {
+    order: 0;
+    flex-basis: auto;
+  }
+
+  .pdf-toolbar .find-nav {
+    margin-left: 0;
+  }
+
   .find-nav {
     margin-left: auto;
   }
@@ -2767,6 +2781,80 @@ mark {
   font-variant-numeric: tabular-nums;
 }
 
+.pdf-mode {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-soft);
+}
+
+.pdf-mode-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.pdf-mode-button:hover {
+  color: var(--fg);
+}
+
+.pdf-mode-button.is-active {
+  background: var(--bg);
+  border-color: var(--border);
+  color: var(--fg);
+}
+
+.pdf-toolbar .find {
+  width: min(280px, 100%);
+}
+
+.pdf-toolbar .find-nav {
+  margin-left: 0;
+}
+
+/* layout with the outline sidebar */
+
+.pdf-body {
+  margin-top: 0;
+}
+
+.pdf-body > .pdf-stage {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.pdf-body > .pager {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.pdf-body > .toc-desktop {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+.pdf-body.no-toc {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
 .pdf-stage {
   display: flex;
   justify-content: center;
@@ -2797,6 +2885,38 @@ mark {
   height: auto !important;
 }
 
+/* continuous (scroll) mode */
+
+.pdf-stage.is-continuous {
+  display: block;
+}
+
+.pdf-stage.is-continuous .react-pdf__Document {
+  display: block;
+}
+
+.pdf-stage.is-continuous .pdf-sheet {
+  width: fit-content;
+  margin: 0 auto;
+  scroll-margin-top: calc(var(--header-h) + 70px);
+}
+
+.pdf-stage.is-continuous .pdf-sheet + .pdf-sheet {
+  margin-top: 18px;
+}
+
+.pdf-stage.is-continuous .pdf-sheet.is-empty {
+  min-height: 280px;
+  background: var(--bg-soft);
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+}
+
+.pdf-stage.is-continuous .pdf-sheet .pdf-loading {
+  min-height: 0;
+  height: 100%;
+}
+
 .pdf-loading,
 .pdf-error {
   display: flex;
@@ -2819,6 +2939,12 @@ mark {
 @media (max-width: 640px) {
   .pdf-toolbar {
     justify-content: center;
+  }
+  .pdf-mode-label {
+    display: none;
+  }
+  .pdf-mode-button {
+    padding: 0 8px;
   }
   .pdf-stage {
     padding: 10px;

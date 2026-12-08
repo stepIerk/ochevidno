@@ -36,6 +36,12 @@
           "type": "exam",
           "file": "matan/teormin.md",
           "cards": "matan/teormin.cards.md"
+        },
+        {
+          "id": "matan-session-1",
+          "title": "Сессия 1 семестр",
+          "type": "exam",
+          "file": "matan/session1.pdf"
         }
       ]
     },
@@ -49,6 +55,12 @@
           "title": "Коллоквиум 1 семестр",
           "type": "colloquium",
           "file": "algos/kolok1.md"
+        },
+        {
+          "id": "algos-kolok2",
+          "title": "Подготовка к коллоквиуму 2",
+          "type": "colloquium",
+          "file": "algos/kolok2.pdf"
         }
       ]
     },

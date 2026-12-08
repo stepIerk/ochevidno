@@ -70,7 +70,7 @@ export default function App() {
     page = material ? (
       <Suspense fallback={<p className="empty">Загрузка материала…</p>}>
         {material.pdf ? (
-          <PdfView key={material.id} material={material} />
+          <PdfView key={`${material.id}?${initialQuery}`} material={material} initialQuery={initialQuery} />
         ) : (
           <MaterialView
             key={`${material.id}?${initialQuery}`}
@@ -114,7 +114,7 @@ export default function App() {
       <footer className="footer">
         <div className="page footer-inner">
           <span>{site.title}</span>
-          <span>made for 118</span>
+          <span>made by Sy4os</span>
           <span className="footer-muted">{new Date().getFullYear()}</span>
         </div>
       </footer>

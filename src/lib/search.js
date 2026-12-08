@@ -14,7 +14,7 @@ function wordsOf(text) {
 function buildIndex() {
   return allMaterials.map((material) => {
     const text = material.raw ? toPlainText(material.raw) : ''
-    const headings = material.raw ? extractToc(material.raw, 6) : []
+    const headings = (material.raw ? extractToc(material.raw, 6) : [])
       .map((item) => item.text)
       .join(' · ')
     return {
