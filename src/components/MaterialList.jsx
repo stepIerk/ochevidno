@@ -1,6 +1,7 @@
-import { ChevronRight, Clock, FileCheck } from 'lucide-react'
+import { BookOpen, ChevronRight, Clock, FileCheck } from 'lucide-react'
 import { materialStats } from '../lib/content.js'
 import { getTestStats } from '../lib/stats.js'
+import { getReadingProgress } from '../lib/readingProgress.js'
 import { materialHref } from '../lib/router.js'
 import TypeBadge from './TypeBadge.jsx'
 
@@ -10,6 +11,7 @@ export default function MaterialList({ materials, showSubject = false }) {
       {materials.map((material) => {
         const stats = materialStats(material)
         const testStats = material.hasTest ? getTestStats(material.id) : null
+        const reading = getReadingProgress(material.id)
         return (
           <li key={material.id}>
             <a className="material-row" href={materialHref(material.id)}>
@@ -24,6 +26,12 @@ export default function MaterialList({ materials, showSubject = false }) {
                     <span className="material-row-stat">
                       <Clock size={13} aria-hidden="true" />
                       {stats.minutes} мин
+                    </span>
+                  )}
+                  {reading && (
+                    <span className="material-row-stat" title="Прочитано в прошлый раз">
+                      <BookOpen size={13} aria-hidden="true" />
+                      {reading.pct}% прочитано
                     </span>
                   )}
                   {material.hasTest && (

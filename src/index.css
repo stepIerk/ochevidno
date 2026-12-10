@@ -506,6 +506,140 @@ kbd {
   color: var(--muted);
 }
 
+.daily-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 28px 0 8px;
+  padding: 18px;
+  border: 1px solid var(--fg);
+  border-radius: var(--radius-lg);
+  background: var(--bg-soft);
+}
+
+.daily-panel-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.daily-panel h2 {
+  margin: 0 0 6px;
+  font-size: 1.25rem;
+  letter-spacing: -0.01em;
+}
+
+.daily-panel-sub {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 5px 11px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.streak.is-active {
+  border-color: var(--fg);
+  color: var(--fg);
+}
+
+.streak.is-active svg {
+  fill: currentColor;
+}
+
+.streak-lg {
+  padding: 8px 16px 8px 13px;
+  font-size: 16px;
+}
+
+.streak-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* Контролы панели — аккуратной колонкой: подпись над полем, кнопки на всю ширину. */
+.daily-panel-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  max-width: 460px;
+}
+
+.daily-panel-controls .cards-exam-label {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.daily-panel-controls .cards-exam-input {
+  width: 100%;
+  padding: 8px 10px;
+  text-align: left;
+}
+
+.daily-panel-controls .action-button,
+.daily-panel-controls .daily-variant-button {
+  width: 100%;
+  justify-content: center;
+}
+
+.reading-progress {
+  height: 4px;
+  margin-top: 12px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.reading-progress span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--fg);
+  transition: width 0.2s ease;
+}
+
+.continue-count {
+  max-width: 320px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.daily-variant-button {
+  padding: 9px 16px;
+  border-radius: 999px;
+  color: var(--fg);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.daily-hint {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
 .subject-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
@@ -589,6 +723,9 @@ kbd {
 }
 
 .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 5px 12px;
   border: 1px solid var(--border);
   border-radius: 999px;
@@ -607,6 +744,11 @@ kbd {
   background: var(--fg);
   border-color: var(--fg);
   color: var(--bg);
+}
+
+.chip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .materials-group {
@@ -1857,26 +1999,59 @@ mark {
   border-radius: 999px;
 }
 
-.cards-flip-button {
+.cards-rate-button {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 18px;
-  border: 1px solid var(--fg);
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 20px;
+  border: 1px solid var(--border-strong);
   border-radius: 999px;
-  background: var(--fg);
-  color: var(--bg);
+  background: transparent;
+  color: var(--fg);
   font-size: 14px;
   font-weight: 550;
-  transition: opacity 0.15s ease, transform 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
 }
 
-.cards-flip-button:hover {
-  opacity: 0.85;
+.cards-rate-button:hover:not(:disabled) {
+  background: var(--bg-soft);
 }
 
-.cards-flip-button:active {
+.cards-rate-button:active:not(:disabled) {
   transform: scale(0.98);
+}
+
+.cards-rate-button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* «Выучил» — залитая кнопка, как основная; у «Забыл» активным становится контур. */
+.cards-rate-button.is-learned {
+  border-color: var(--fg);
+  background: var(--fg);
+  color: var(--bg);
+}
+
+.cards-rate-button.is-learned:hover:not(:disabled) {
+  opacity: 0.85;
+  background: var(--fg);
+}
+
+.cards-rate-button.is-forgot.is-active {
+  border-color: var(--fg);
+  background: var(--fg);
+  color: var(--bg);
+}
+
+.cards-rate-button.is-learned.is-active {
+  box-shadow: inset 0 0 0 2px var(--bg);
+}
+
+.cards-rate-button.is-forgot.is-active:hover:not(:disabled) {
+  opacity: 0.85;
+  background: var(--fg);
 }
 
 .cards-meta {
@@ -1957,6 +2132,25 @@ mark {
   user-select: none;
 }
 
+.cards-mode-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.cards-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.cards-empty p {
+  margin: 0;
+}
+
 .cards-mode-option input {
   width: 14px;
   height: 14px;
@@ -2004,6 +2198,40 @@ mark {
   border-color: var(--border-strong);
 }
 
+.flashcard-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  padding: 2px 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--fg);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.6;
+  user-select: none;
+}
+
+.flashcard-status.is-forgot {
+  border-color: var(--border);
+  border-style: dashed;
+  color: var(--muted);
+  background: transparent;
+}
+
+.flashcard-flip-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
+  font-size: 12.5px;
+  color: var(--muted);
+  user-select: none;
+}
+
 .flashcard-topic {
   align-self: flex-start;
   max-width: 100%;
@@ -2023,7 +2251,9 @@ mark {
 
 @media (prefers-reduced-motion: reduce) {
   .flashcard-inner,
-  .cards-progress span {
+  .cards-progress span,
+  .reading-progress span,
+  .card-progress-rings .value {
     transition: none;
   }
 
@@ -2450,6 +2680,173 @@ mark {
   text-align: center;
 }
 
+.mini-tests-total {
+  font-size: 12.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.cards-progress-grid {
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+}
+
+.card-progress-rings {
+  position: relative;
+  width: 84px;
+  height: 84px;
+}
+
+.card-progress-rings svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.card-progress-rings .track {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 5;
+}
+
+.card-progress-rings .value {
+  fill: none;
+  stroke-width: 5;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.4s ease;
+}
+
+.card-progress-rings .value.is-learned {
+  stroke: var(--fg);
+}
+
+.card-progress-rings .value.is-forgot {
+  stroke: var(--muted);
+}
+
+.card-progress-rings-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.card-progress-title {
+  color: inherit;
+  text-decoration: none;
+}
+
+.card-progress-title:hover {
+  text-decoration: underline;
+}
+
+.card-progress-remaining {
+  font-size: 11px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.card-progress-daily {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 4px;
+  color: var(--fg);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.card-progress-daily:hover {
+  text-decoration: underline;
+}
+
+.daily-material-select {
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--fg);
+  font: inherit;
+  font-size: 13px;
+}
+
+.daily-material-select:focus {
+  outline: none;
+  border-color: var(--border-strong);
+}
+
+.daily-streak-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.daily-streak-sub.is-active {
+  color: var(--fg);
+}
+
+.daily-streak-sub.is-active svg {
+  fill: currentColor;
+}
+
+.daily-done {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 28px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-soft);
+}
+
+.daily-done h2 {
+  margin: 0;
+  font-size: 1.4rem;
+  letter-spacing: -0.01em;
+}
+
+.daily-done-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 999px;
+  background: var(--fg);
+  color: var(--bg);
+}
+
+.daily-done-stats {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.daily-done-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.daily-done-actions .cards-ghost-button {
+  padding: 9px 14px;
+  text-decoration: none;
+}
+
 /* ---------- misc ---------- */
 
 .format-guide {
@@ -2695,6 +3092,29 @@ mark {
     justify-content: center;
   }
 
+  .continue-count {
+    max-width: 46vw;
+  }
+
+  .daily-panel {
+    padding: 14px;
+  }
+
+  .cards-controls .icon-button {
+    width: 36px;
+    height: 36px;
+  }
+
+  .daily-done {
+    padding: 20px;
+  }
+
+  .daily-done-actions .action-button,
+  .daily-done-actions .cards-ghost-button {
+    flex: 1;
+    justify-content: center;
+  }
+
   .flashcard-face {
     min-height: clamp(260px, 54vh, 400px);
     padding: 18px 16px 20px;
@@ -2709,9 +3129,13 @@ mark {
     gap: 8px;
   }
 
-  .cards-flip-button {
+  .cards-rate-button {
     flex: 1;
-    justify-content: center;
+    padding: 10px 12px;
+  }
+
+  .cards-controls .icon-button {
+    flex-shrink: 0;
   }
 
   .cards-hint {

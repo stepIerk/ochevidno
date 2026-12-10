@@ -1,8 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, FlipHorizontal, RotateCcw, Shuffle, Ticket } from 'lucide-react'
+import { ChevronLeft, RotateCcw, Shuffle, Ticket, Zap } from 'lucide-react'
 import { materialHref, subjectHref } from '../lib/router.js'
 import { buildTicket, groupCardsByTopic, shuffledOrder } from '../lib/cards.js'
-import Markdown from './Markdown.jsx'
+import {
+  CARD_STATUS_FORGOT,
+  CARD_STATUS_LEARNED,
+  getCardProgress,
+  setCardStatus,
+} from '../lib/cardProgress.js'
+import { recordActivityDay } from '../lib/activity.js'
+import FlashcardDeck from './FlashcardDeck.jsx'
 
 function cardsWord(count) {
   const mod10 = count % 10
@@ -28,16 +35,46 @@ function topicLabel(name, index) {
   return `${index + 1}. ${name}`
 }
 
-export default function CardsPage({ material }) {
+function shuffledIndices(indices) {
+  return shuffledOrder(indices.length).map((index) => indices[index])
+}
+
+// Ежедневная подборка по одному материалу: сначала забытые, затем новые,
+// при нехватке — уже выученные для повторения. Всего — заданное количество.
+function dailyDeckIndices(cards, countValue, statusMap) {
+  const total = cards.length
+  if (total === 0) return []
+  const parsed = Number.parseInt(countValue, 10)
+  const size = Number.isFinite(parsed) ? Math.min(Math.max(parsed, 1), total) : Math.min(10, total)
+
+  const forgot = []
+  const fresh = []
+  const learned = []
+  cards.forEach((card, index) => {
+    const status = statusMap[card.id]
+    if (status === CARD_STATUS_FORGOT) forgot.push(index)
+    else if (status === CARD_STATUS_LEARNED) learned.push(index)
+    else fresh.push(index)
+  })
+  return [...shuffledIndices(forgot), ...shuffledIndices(fresh), ...shuffledIndices(learned)].slice(0, size)
+}
+
+export default function CardsPage({ material, initialMode = '', initialCount = '' }) {
   const cards = material.cards
   const total = cards.length
   const topicGroups = useMemo(() => groupCardsByTopic(cards), [cards])
   const hasModes = topicGroups.length >= 2
 
-  const [mode, setMode] = useState('all')
+  const [mode, setMode] = useState(() =>
+    initialMode === 'daily' || initialMode === 'forgotten' ? initialMode : 'all',
+  )
   const [selectedTopic, setSelectedTopic] = useState(() => topicGroups[0]?.name ?? null)
   const [shuffleAll, setShuffleAll] = useState(false)
   const [examCount, setExamCount] = useState(() => String(Math.min(12, Math.max(1, total))))
+  const [dailyCount, setDailyCount] = useState(() => {
+    const parsed = Number.parseInt(initialCount, 10)
+    return String(Number.isFinite(parsed) && parsed > 0 ? parsed : Math.min(10, Math.max(1, total)))
+  })
   const [ticket, setTicket] = useState(null)
   const [order, setOrder] = useState(() => identityOrder(total))
   const [baseOrder, setBaseOrder] = useState(() => identityOrder(total))
@@ -45,6 +82,8 @@ export default function CardsPage({ material }) {
   const [flipped, setFlipped] = useState(false)
   const [shuffled, setShuffled] = useState(false)
   const [motion, setMotion] = useState(null)
+  const [statuses, setStatuses] = useState({})
+  const [progressLoaded, setProgressLoaded] = useState(false)
   const swipeStart = useRef(null)
   const suppressClick = useRef(false)
   const timersRef = useRef([])
@@ -63,6 +102,31 @@ export default function CardsPage({ material }) {
   }, [])
 
   useEffect(() => clearTimers, [clearTimers])
+
+  useEffect(() => {
+    let cancelled = false
+    getCardProgress(material.id).then((progress) => {
+      if (cancelled) return
+      setStatuses(progress)
+      setProgressLoaded(true)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [material.id])
+
+  const statusCounts = useMemo(() => {
+    let learned = 0
+    let forgot = 0
+    for (const item of cards) {
+      const status = statuses[item.id]
+      if (status === CARD_STATUS_LEARNED) learned += 1
+      else if (status === CARD_STATUS_FORGOT) forgot += 1
+    }
+    return { learned, forgot }
+  }, [cards, statuses])
+
+  const currentStatus = card ? (statuses[card.id] ?? null) : null
 
   const applyDeck = useCallback(
     (indices) => {
@@ -84,11 +148,33 @@ export default function CardsPage({ material }) {
         if (group) return [...group.indices]
       }
       if (nextMode === 'exam' && ticket) return [...ticket]
+      if (nextMode === 'daily') return dailyDeckIndices(cards, dailyCount, statuses)
+      if (nextMode === 'forgotten') {
+        return cards.flatMap((item, index) => (statuses[item.id] === CARD_STATUS_FORGOT ? [index] : []))
+      }
       if (nextMode === 'all' && shuffleAll) return shuffledOrder(total)
       return identityOrder(total)
     },
-    [topicGroups, ticket, shuffleAll, total],
+    [topicGroups, ticket, shuffleAll, total, cards, statuses, dailyCount],
   )
+
+  // Стартовый режим из ссылки (например, ежедневная тренировка с дашборда:
+  // `#/cards/<id>?mode=daily&count=10`) применяем один раз после загрузки прогресса.
+  // Корректировка состояния во время рендера (паттерн React), а не в эффекте.
+  const [initialApplied, setInitialApplied] = useState(false)
+  if (
+    progressLoaded &&
+    !initialApplied &&
+    (initialMode === 'daily' || initialMode === 'forgotten')
+  ) {
+    setInitialApplied(true)
+    const indices = deckForMode(initialMode)
+    setOrder(indices)
+    setBaseOrder(indices)
+    setPosition(0)
+    setFlipped(false)
+    setShuffled(false)
+  }
 
   const move = useCallback(
     (delta) => {
@@ -120,6 +206,43 @@ export default function CardsPage({ material }) {
     setFlipped((value) => !value)
   }, [motion])
 
+  const mark = useCallback(
+    (status) => {
+      if (!card || !flipped || motion || !progressLoaded) return
+      const cardId = card.id
+      const cardIndex = order[position]
+      const previousStatus = statuses[cardId] ?? null
+
+      // Оптимистично обновляем UI, сохранение в IndexedDB идёт следом.
+      setStatuses((prev) => ({ ...prev, [cardId]: status }))
+      setCardStatus(material.id, cardId, status)
+      recordActivityDay()
+
+      if (
+        (mode === 'forgotten' || mode === 'daily') &&
+        previousStatus === CARD_STATUS_FORGOT &&
+        status === CARD_STATUS_LEARNED
+      ) {
+        // В подборках «Забытые» и «Ежедневная» выученная карточка сразу покидает колоду.
+        const nextOrder = order.filter((_, index) => index !== position)
+        clearTimers()
+        setMotion(null)
+        setOrder(nextOrder)
+        setBaseOrder((prev) => prev.filter((index) => index !== cardIndex))
+        setFlipped(false)
+        setPosition(nextOrder.length ? Math.min(position, nextOrder.length - 1) : 0)
+        return
+      }
+
+      if (position < deckTotal - 1) {
+        move(1)
+      } else {
+        setFlipped(false)
+      }
+    },
+    [card, flipped, motion, progressLoaded, order, position, mode, deckTotal, move, clearTimers, material.id, statuses],
+  )
+
   const selectMode = useCallback(
     (nextMode) => {
       if (nextMode === mode) return
@@ -141,7 +264,7 @@ export default function CardsPage({ material }) {
           setShuffled(false)
         }
       } else {
-        applyDeck(deckForMode('all'))
+        applyDeck(deckForMode(nextMode))
       }
     },
     [mode, selectedTopic, topicGroups, ticket, applyDeck, deckForMode, clearTimers],
@@ -172,6 +295,10 @@ export default function CardsPage({ material }) {
     applyDeck(next)
   }, [cards, ticketSize, applyDeck])
 
+  const rebuildDaily = useCallback(() => {
+    applyDeck(dailyDeckIndices(cards, dailyCount, statuses))
+  }, [applyDeck, cards, dailyCount, statuses])
+
   const shuffle = useCallback(() => {
     clearTimers()
     setMotion(null)
@@ -198,11 +325,15 @@ export default function CardsPage({ material }) {
         move(-1)
       } else if (event.key === 'ArrowRight') {
         move(1)
+      } else if (!event.metaKey && !event.ctrlKey && !event.altKey && event.key === '1') {
+        mark(CARD_STATUS_FORGOT)
+      } else if (!event.metaKey && !event.ctrlKey && !event.altKey && event.key === '2') {
+        mark(CARD_STATUS_LEARNED)
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [flip, move])
+  }, [flip, move, mark])
 
   const onTouchStart = (event) => {
     const touch = event.touches[0]
@@ -235,6 +366,11 @@ export default function CardsPage({ material }) {
       ? `${deckTotal} из ${total} ${cardsWord(total)}`
       : `${total} ${cardsWord(total)}`
 
+  const progressLabel =
+    progressLoaded && statusCounts.learned + statusCounts.forgot > 0
+      ? ` · Выучено: ${statusCounts.learned} · Забыто: ${statusCounts.forgot}`
+      : ''
+
   return (
     <div className="cards-page">
       <nav className="breadcrumbs" aria-label="Навигация">
@@ -251,10 +387,11 @@ export default function CardsPage({ material }) {
         <h1>Проверка знаний</h1>
         <p className="cards-sub">
           {material.title} · {countLabel}
+          {progressLabel}
         </p>
       </header>
 
-      {hasModes && (
+      {total > 0 && (
         <div className="cards-modes">
           <div className="cards-mode-tabs" role="tablist" aria-label="Режим тренировки">
             <button
@@ -266,24 +403,50 @@ export default function CardsPage({ material }) {
             >
               Весь материал
             </button>
+            {hasModes && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === 'topic'}
+                className={`chip${mode === 'topic' ? ' is-active' : ''}`}
+                onClick={() => selectMode('topic')}
+              >
+                По теме
+              </button>
+            )}
             <button
               type="button"
               role="tab"
-              aria-selected={mode === 'topic'}
-              className={`chip${mode === 'topic' ? ' is-active' : ''}`}
-              onClick={() => selectMode('topic')}
+              aria-selected={mode === 'daily'}
+              className={`chip${mode === 'daily' ? ' is-active' : ''}`}
+              onClick={() => selectMode('daily')}
+              disabled={!progressLoaded}
+              title={progressLoaded ? undefined : 'Загрузка прогресса…'}
             >
-              По теме
+              <Zap size={13} aria-hidden="true" /> Ежедневная
             </button>
             <button
               type="button"
               role="tab"
-              aria-selected={mode === 'exam'}
-              className={`chip${mode === 'exam' ? ' is-active' : ''}`}
-              onClick={() => selectMode('exam')}
+              aria-selected={mode === 'forgotten'}
+              className={`chip${mode === 'forgotten' ? ' is-active' : ''}`}
+              onClick={() => selectMode('forgotten')}
+              disabled={!progressLoaded}
+              title={progressLoaded ? undefined : 'Загрузка прогресса…'}
             >
-              Собрать билет
+              Забытые{progressLoaded ? ` (${statusCounts.forgot})` : ''}
             </button>
+            {hasModes && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={mode === 'exam'}
+                className={`chip${mode === 'exam' ? ' is-active' : ''}`}
+                onClick={() => selectMode('exam')}
+              >
+                Собрать билет
+              </button>
+            )}
           </div>
 
           {mode === 'all' && (
@@ -307,6 +470,39 @@ export default function CardsPage({ material }) {
                 </button>
               ))}
             </div>
+          )}
+
+          {mode === 'daily' && (
+            <>
+              <div className="cards-exam">
+                <label className="cards-exam-label" htmlFor="cards-daily-count">
+                  Вопросов
+                  <input
+                    id="cards-daily-count"
+                    className="cards-exam-input"
+                    type="number"
+                    min={1}
+                    max={total}
+                    value={dailyCount}
+                    onChange={(event) => setDailyCount(event.target.value)}
+                  />
+                </label>
+                <button type="button" className="cards-ghost-button" onClick={rebuildDaily}>
+                  <Zap size={14} aria-hidden="true" />
+                  Новая подборка
+                </button>
+              </div>
+              <p className="cards-mode-note">
+                Ежедневная тренировка по этому материалу: сначала забытые, затем новые карточки.
+                Выученная карточка покидает подборку.
+              </p>
+            </>
+          )}
+
+          {mode === 'forgotten' && (
+            <p className="cards-mode-note">
+              Только карточки, отмеченные «Забыл». Отметьте «Выучил» — карточка уйдёт из этой подборки.
+            </p>
           )}
 
           {mode === 'exam' && (
@@ -333,81 +529,21 @@ export default function CardsPage({ material }) {
       )}
 
       {card ? (
-        <section className="cards-deck" aria-label="Карточки для повторения">
-          <div className="cards-progress">
-            <span style={{ width: `${((position + 1) / deckTotal) * 100}%` }} />
-          </div>
-
-          <div
-            className={`flashcard-stage${motion ? ` is-moving motion-${motion.phase} dir-${motion.dir}` : ''}`}
-          >
-            <div
-              className={`flashcard${flipped ? ' is-flipped' : ''}`}
-              role="button"
-              tabIndex={0}
-              aria-pressed={flipped}
-              aria-label={flipped ? 'Показать вопрос' : 'Показать ответ'}
-              onClick={onCardClick}
-              onTouchStart={onTouchStart}
-              onTouchEnd={onTouchEnd}
-            >
-              <div className="flashcard-inner">
-                <div className="flashcard-face flashcard-front" aria-hidden={flipped}>
-                  <span className="flashcard-label">Вопрос</span>
-                  {card.topic && (
-                    <span className="flashcard-topic" title={card.topic}>
-                      {card.topic}
-                    </span>
-                  )}
-                  <div className="flashcard-content md">
-                    <Markdown source={card.question} />
-                  </div>
-                </div>
-                <div className="flashcard-face flashcard-back" aria-hidden={!flipped}>
-                  <span className="flashcard-label">Ответ</span>
-                  {card.topic && (
-                    <span className="flashcard-topic" title={card.topic}>
-                      {card.topic}
-                    </span>
-                  )}
-                  <div className="flashcard-content md">
-                    <Markdown source={card.answer} />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="cards-controls">
-            <button
-              type="button"
-              className="icon-button"
-              onClick={() => move(-1)}
-              disabled={position === 0}
-              aria-label="Предыдущая карточка"
-            >
-              <ChevronLeft size={17} aria-hidden="true" />
-            </button>
-            <button type="button" className="cards-flip-button" onClick={flip}>
-              <FlipHorizontal size={16} aria-hidden="true" />
-              Перевернуть
-            </button>
-            <button
-              type="button"
-              className="icon-button"
-              onClick={() => move(1)}
-              disabled={position === deckTotal - 1}
-              aria-label="Следующая карточка"
-            >
-              <ChevronRight size={17} aria-hidden="true" />
-            </button>
-          </div>
-
-          <div className="cards-meta">
-            <span className="cards-counter">
-              {position + 1} / {deckTotal}
-            </span>
-            <div className="cards-meta-actions">
+        <FlashcardDeck
+          card={card}
+          status={currentStatus}
+          flipped={flipped}
+          motion={motion}
+          position={position}
+          deckTotal={deckTotal}
+          onCardClick={onCardClick}
+          onTouchStart={onTouchStart}
+          onTouchEnd={onTouchEnd}
+          onMove={move}
+          onMark={mark}
+          markDisabled={!progressLoaded}
+          metaActions={(
+            <>
               <button type="button" className="cards-ghost-button" onClick={shuffle}>
                 <Shuffle size={14} aria-hidden="true" />
                 Перемешать
@@ -418,16 +554,24 @@ export default function CardsPage({ material }) {
                   Сброс
                 </button>
               )}
-            </div>
-          </div>
-
-          <p className="cards-hint">
-            Отвечайте вслух, затем переворачивайте. <kbd>Пробел</kbd> — переворот, <kbd>←</kbd>
-            <kbd>→</kbd> — навигация, на телефоне — свайп.
-          </p>
-        </section>
+            </>
+          )}
+        />
       ) : total === 0 ? (
         <p className="empty">Для этого материала пока нет карточек.</p>
+      ) : mode === 'forgotten' ? (
+        <div className="empty cards-empty">
+          <p>
+            {progressLoaded
+              ? 'Забытых карточек пока нет. Переверните карточку и отметьте «Забыл» — она появится в этой подборке.'
+              : 'Загрузка прогресса…'}
+          </p>
+          {progressLoaded && (
+            <button type="button" className="action-button" onClick={() => selectMode('all')}>
+              Весь материал
+            </button>
+          )}
+        </div>
       ) : mode === 'exam' && !ticket ? (
         <p className="empty">Сформируйте билет, чтобы начать тренировку.</p>
       ) : (

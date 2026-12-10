@@ -4,6 +4,7 @@ import { Document, Page, pdfjs } from 'react-pdf'
 import 'react-pdf/dist/Page/AnnotationLayer.css'
 import 'react-pdf/dist/Page/TextLayer.css'
 import {
+  BookOpen,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -19,6 +20,7 @@ import {
   X,
 } from 'lucide-react'
 import { subjectHref } from '../lib/router.js'
+import { getReadingProgress, recordReadingProgress } from '../lib/readingProgress.js'
 import { escapeRegExp } from '../lib/search.js'
 import { findInPages, loadPageText, readOutline } from '../lib/pdfText.js'
 import Toc from './Toc.jsx'
@@ -78,6 +80,8 @@ export default function PdfView({ material, initialQuery }) {
   const [outline, setOutline] = useState([])
   const [tocOpen, setTocOpen] = useState(false)
   const [textLayerReady, setTextLayerReady] = useState(0)
+  const [savedProgress] = useState(() => getReadingProgress(material.id))
+  const skipInitialSaveRef = useRef(true)
 
   const containerRef = useRef(null)
   const toolbarRef = useRef(null)
@@ -171,6 +175,22 @@ export default function PdfView({ material, initialQuery }) {
   const onLoadError = useCallback((error) => {
     setLoadError(error?.message ?? 'Не удалось загрузить PDF')
   }, [])
+
+  // Запоминаем текущую страницу для кнопки «Продолжить чтение».
+  // Первая запись после загрузки пропускается, иначе стартовая страница 1
+  // затёрла бы сохранённую позицию до того, как пользователь успеет нажать кнопку.
+  useEffect(() => {
+    if (!numPages) return
+    if (skipInitialSaveRef.current) {
+      skipInitialSaveRef.current = false
+      return
+    }
+    recordReadingProgress(material.id, {
+      page: pageNumber,
+      pages: numPages,
+      pct: Math.round((pageNumber / numPages) * 100),
+    })
+  }, [pageNumber, numPages, material.id])
 
   const syncFromScroll = useCallback(() => {
     const toolbar = toolbarRef.current
@@ -477,7 +497,26 @@ export default function PdfView({ material, initialQuery }) {
           <span className="material-meta-item">PDF-документ</span>
           {numPages > 0 && <span className="material-meta-item">{numPages} стр.</span>}
         </div>
+        {savedProgress && numPages > 0 && (
+          <div className="reading-progress" aria-hidden="true">
+            <span style={{ width: `${Math.round((pageNumber / numPages) * 100)}%` }} />
+          </div>
+        )}
         <div className="material-actions">
+          {savedProgress && savedProgress.page > 1 && numPages > 0 && (
+            <button
+              type="button"
+              className="action-button continue-button"
+              onClick={() => goTo(savedProgress.page)}
+            >
+              <BookOpen size={15} aria-hidden="true" />
+              Продолжить чтение
+              <span className="action-button-count continue-count">
+                стр. {savedProgress.page}
+                {savedProgress.pages ? ` из ${savedProgress.pages}` : ''} · {savedProgress.pct}%
+              </span>
+            </button>
+          )}
           <a className="action-button" href={url} target="_blank" rel="noreferrer">
             <ExternalLink size={15} aria-hidden="true" />
             Открыть в новой вкладке

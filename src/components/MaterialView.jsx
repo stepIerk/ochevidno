@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Mark from 'mark.js'
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock, FileCheck, FlipHorizontal, Hash, ListTree, TextSearch, X } from 'lucide-react'
+import { BookOpen, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock, FileCheck, FlipHorizontal, Hash, ListTree, TextSearch, X } from 'lucide-react'
 import { getSiblings, materialStats } from '../lib/content.js'
 import { extractToc } from '../lib/markdown.js'
 import { escapeRegExp } from '../lib/search.js'
 import { cardsHref, materialHref, subjectHref, testHref } from '../lib/router.js'
+import { getReadingProgress, recordReadingProgress } from '../lib/readingProgress.js'
 import Markdown from './Markdown.jsx'
 import Toc from './Toc.jsx'
 import TypeBadge from './TypeBadge.jsx'
@@ -19,6 +20,10 @@ export default function MaterialView({ material, initialQuery }) {
   const articleRef = useRef(null)
   const inputRef = useRef(null)
   const [activeHeading, setActiveHeading] = useState('')
+  const [savedProgress] = useState(() => getReadingProgress(material.id))
+  const readingBarRef = useRef(null)
+  const latestReadingRef = useRef(null)
+  const saveTimerRef = useRef(0)
   const [query, setQuery] = useState(initialQuery ?? '')
   const [matchCount, setMatchCount] = useState(0)
   const [activeMatch, setActiveMatch] = useState(0)
@@ -43,17 +48,36 @@ export default function MaterialView({ material, initialQuery }) {
     const resolved = toc
       .map((item) => {
         const node = resolveHeadingNode(item)
-        return node ? { id: item.id, node } : null
+        return node ? { id: item.id, text: item.text, node } : null
       })
       .filter(Boolean)
     if (!resolved.length) return undefined
     let raf = 0
     const update = () => {
-      let current = resolved[0].id
+      let currentItem = resolved[0]
       for (const item of resolved) {
-        if (item.node.getBoundingClientRect().top <= 110) current = item.id
+        if (item.node.getBoundingClientRect().top <= 110) currentItem = item
       }
-      setActiveHeading(current)
+      setActiveHeading(currentItem.id)
+
+      const doc = document.documentElement
+      const max = doc.scrollHeight - window.innerHeight
+      const pct = max > 0 ? Math.min(Math.max(Math.round((window.scrollY / max) * 100), 0), 100) : 0
+      if (readingBarRef.current) readingBarRef.current.style.width = `${pct}%`
+      if (pct >= 1) {
+        latestReadingRef.current = {
+          pct,
+          headingId: currentItem.id,
+          headingText: currentItem.text,
+        }
+        if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current)
+        saveTimerRef.current = window.setTimeout(() => {
+          saveTimerRef.current = 0
+          if (latestReadingRef.current) {
+            recordReadingProgress(material.id, latestReadingRef.current)
+          }
+        }, 400)
+      }
     }
     const onScroll = () => {
       cancelAnimationFrame(raf)
@@ -64,10 +88,15 @@ export default function MaterialView({ material, initialQuery }) {
     window.addEventListener('resize', onScroll)
     return () => {
       cancelAnimationFrame(raf)
+      if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current)
+      // Дописываем последнюю позицию при уходе со страницы.
+      if (latestReadingRef.current && latestReadingRef.current.pct >= 1) {
+        recordReadingProgress(material.id, latestReadingRef.current)
+      }
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', onScroll)
     }
-  }, [toc, resolveHeadingNode])
+  }, [toc, resolveHeadingNode, material.id])
 
   useEffect(() => {
     if (!tocOpen) return undefined
@@ -147,6 +176,26 @@ export default function MaterialView({ material, initialQuery }) {
     [resolveHeadingNode],
   )
 
+  const continueReading = useCallback(() => {
+    const saved = getReadingProgress(material.id) ?? savedProgress
+    if (!saved) return
+    if (saved.headingId || saved.headingText) {
+      const node = resolveHeadingNode({
+        id: saved.headingId ?? '',
+        text: saved.headingText ?? '',
+      })
+      if (node) {
+        node.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        return
+      }
+    }
+    const doc = document.documentElement
+    const max = doc.scrollHeight - window.innerHeight
+    if (max > 0) {
+      window.scrollTo({ top: (max * saved.pct) / 100, behavior: 'smooth' })
+    }
+  }, [material.id, resolveHeadingNode, savedProgress])
+
   const hasQuery = query.trim() !== ''
 
   return (
@@ -172,6 +221,26 @@ export default function MaterialView({ material, initialQuery }) {
             {stats.minutes} мин чтения
           </span>
         </div>
+        {savedProgress && (
+          <div className="reading-progress" aria-hidden="true">
+            <span ref={readingBarRef} style={{ width: `${savedProgress.pct}%` }} />
+          </div>
+        )}
+        {savedProgress && savedProgress.pct < 100 && (
+          <div className="material-actions continue-actions">
+            <button type="button" className="action-button continue-button" onClick={continueReading}>
+              <BookOpen size={15} aria-hidden="true" />
+              Продолжить чтение
+              <span
+                className="action-button-count continue-count"
+                title={savedProgress.headingText ?? undefined}
+              >
+                {savedProgress.pct}%
+                {savedProgress.headingText ? ` · ${savedProgress.headingText}` : ''}
+              </span>
+            </button>
+          </div>
+        )}
         {(material.cardsCount > 0 || material.hasTest) && (
           <div className="material-actions">
             {material.cardsCount > 0 && (

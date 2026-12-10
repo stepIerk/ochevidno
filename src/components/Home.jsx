@@ -1,8 +1,14 @@
-import { useMemo, useState } from 'react'
-import { ArrowUpRight, Check, ChevronDown, Copy, FolderOpen } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { ArrowUpRight, Check, ChevronDown, Copy, Flame, FolderOpen, Zap } from 'lucide-react'
 import { allMaterials, site, subjects, typeLabel } from '../lib/content.js'
 import { getTestStats } from '../lib/stats.js'
-import { testHref } from '../lib/router.js'
+import {
+  CARD_STATUS_FORGOT,
+  CARD_STATUS_LEARNED,
+  getAllCardProgress,
+} from '../lib/cardProgress.js'
+import { activityDaysFromRecords, computeStreak, getActivityDays } from '../lib/activity.js'
+import { cardsHref, cardsModeHref, testHref } from '../lib/router.js'
 import { subjectHref } from '../lib/router.js'
 import MaterialList from './MaterialList.jsx'
 import Markdown from './Markdown.jsx'
@@ -18,10 +24,143 @@ function plural(count, one, few, many) {
   return many
 }
 
+function buildCardProgress(records) {
+  const byMaterial = new Map()
+  for (const material of allMaterials) {
+    if (!material.cards.length) continue
+    byMaterial.set(material.id, {
+      learned: 0,
+      forgot: 0,
+      total: material.cards.length,
+      cardIds: new Set(material.cards.map((card) => card.id)),
+    })
+  }
+  for (const record of records ?? []) {
+    const entry = byMaterial.get(record.materialId)
+    if (!entry || !entry.cardIds.has(record.cardId)) continue
+    if (record.status === CARD_STATUS_LEARNED) entry.learned += 1
+    else if (record.status === CARD_STATUS_FORGOT) entry.forgot += 1
+  }
+  return byMaterial
+}
+
+// Кольцевой график прогресса по материалу: внешнее кольцо — выучено,
+// внутреннее — забыто, в центре — процент выученных.
+function ProgressRings({ progress }) {
+  const learnedPct = progress.total ? Math.round((progress.learned / progress.total) * 100) : 0
+  const forgotPct = progress.total ? Math.round((progress.forgot / progress.total) * 100) : 0
+  const outerRadius = 30
+  const innerRadius = 22
+  const outerCircumference = 2 * Math.PI * outerRadius
+  const innerCircumference = 2 * Math.PI * innerRadius
+  return (
+    <div
+      className="card-progress-rings"
+      role="img"
+      aria-label={`Выучено ${learnedPct}%, забыто ${forgotPct}%`}
+    >
+      <svg viewBox="0 0 72 72" aria-hidden="true">
+        <circle className="track" cx="36" cy="36" r={outerRadius} />
+        <circle className="track" cx="36" cy="36" r={innerRadius} />
+        <circle
+          className="value is-learned"
+          cx="36"
+          cy="36"
+          r={outerRadius}
+          strokeDasharray={outerCircumference}
+          strokeDashoffset={outerCircumference * (1 - learnedPct / 100)}
+        />
+        <circle
+          className="value is-forgot"
+          cx="36"
+          cy="36"
+          r={innerRadius}
+          strokeDasharray={innerCircumference}
+          strokeDashoffset={innerCircumference * (1 - forgotPct / 100)}
+        />
+      </svg>
+      <span className="card-progress-rings-label">{learnedPct}%</span>
+    </div>
+  )
+}
+
 export default function Home() {
   const [filter, setFilter] = useState(ALL)
   const [copied, setCopied] = useState(false)
   const [formatOpen, setFormatOpen] = useState(false)
+  const [cardRecords, setCardRecords] = useState(null)
+  const [dailyCount, setDailyCount] = useState('10')
+  const [activityDays, setActivityDays] = useState(() => getActivityDays())
+  const materialsWithCards = useMemo(() => allMaterials.filter((material) => material.cards.length > 0), [])
+  const [manualDailyMaterialId, setManualDailyMaterialId] = useState(null)
+
+  useEffect(() => {
+    let cancelled = false
+    getAllCardProgress().then((records) => {
+      if (cancelled) return
+      setCardRecords(records)
+      setActivityDays(activityDaysFromRecords(records))
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const totalCardsAll = useMemo(
+    () => allMaterials.reduce((sum, material) => sum + material.cards.length, 0),
+    [],
+  )
+
+  const cardProgressByMaterial = useMemo(
+    () => (cardRecords ? buildCardProgress(cardRecords) : null),
+    [cardRecords],
+  )
+
+  const cardTotals = useMemo(() => {
+    let learned = 0
+    let forgot = 0
+    if (cardProgressByMaterial) {
+      for (const entry of cardProgressByMaterial.values()) {
+        learned += entry.learned
+        forgot += entry.forgot
+      }
+    }
+    return { learned, forgot, fresh: Math.max(totalCardsAll - learned - forgot, 0) }
+  }, [cardProgressByMaterial, totalCardsAll])
+
+  // Показываем только материалы, по которым уже есть прогресс и есть что учить:
+  // часть выучено/забыто, но выучено ещё не всё. Нетронутые и полностью выученные не показываем.
+  const inProgressMaterials = useMemo(() => {
+    if (!cardProgressByMaterial) return []
+    return allMaterials
+      .map((material) => ({ material, progress: cardProgressByMaterial.get(material.id) }))
+      .filter(
+        ({ progress }) =>
+          progress && progress.learned + progress.forgot > 0 && progress.learned < progress.total,
+      )
+  }, [cardProgressByMaterial])
+
+  const streakInfo = useMemo(() => computeStreak(activityDays), [activityDays])
+
+  const parsedDailyCount = Number.parseInt(dailyCount, 10)
+  const dailyCountForHref = Number.isFinite(parsedDailyCount) && parsedDailyCount > 0
+    ? Math.min(parsedDailyCount, Math.max(totalCardsAll, 1))
+    : 10
+
+  // По умолчанию ежедневная тренировка — по материалу с наибольшим числом
+  // забытых карточек, пока пользователь не выберет материал вручную.
+  const autoDailyMaterialId = useMemo(() => {
+    if (!cardProgressByMaterial) return materialsWithCards[0]?.id ?? ''
+    let best = null
+    for (const material of materialsWithCards) {
+      const progress = cardProgressByMaterial.get(material.id)
+      if (!progress) continue
+      if (!best || progress.forgot > best.progress.forgot) best = { material, progress }
+    }
+    return best?.material.id ?? materialsWithCards[0]?.id ?? ''
+  }, [cardProgressByMaterial, materialsWithCards])
+
+  const dailyMaterialId = manualDailyMaterialId ?? autoDailyMaterialId
 
   async function copyFormat() {
     try {
@@ -59,8 +198,8 @@ export default function Home() {
       <span className="home-theta" aria-hidden="true">Θ</span>
       <section className="hero">
         <p className="hero-badge">
-          <span className="hero-badge-version">v1.5</span>
-          <span>Добавленны пдф файлы</span>
+          <span className="hero-badge-version">v1.7</span>
+          <span>Новый режим треннировки и обновление карточек</span>
         </p>
         <h1>{site.title}</h1>
         {site.subtitle && <p className="hero-subtitle">{site.subtitle}</p>}
@@ -70,6 +209,82 @@ export default function Home() {
           поиск <kbd>⌘K</kbd>
         </p>
       </section>
+
+      {totalCardsAll > 0 && (
+        <section className="daily-panel" aria-label="Тренировка по карточкам">
+          <div className="daily-panel-top">
+            <div>
+              <h2>Тренировка</h2>
+            </div>
+            <span
+              className={`streak streak-lg${streakInfo.practicedToday ? ' is-active' : ''}`}
+              title={
+                streakInfo.practicedToday
+                  ? 'Тренировка сегодня уже пройдена'
+                  : 'Оцените хотя бы одну карточку сегодня, чтобы серия не прервалась'
+              }
+            >
+              <Flame size={22} aria-hidden="true" />
+              <span>{streakInfo.streak}</span>
+            </span>
+          </div>
+
+          <p className="streak-note">
+            {streakInfo.practicedToday
+              ? 'Сегодня тренировка уже пройдена — серия горит.'
+              : streakInfo.streak > 0
+                ? `Сегодня ещё не тренировались — оцените хотя бы одну карточку, чтобы не прерывать серию из ${streakInfo.streak} ${plural(streakInfo.streak, 'день', 'дня', 'дней')}.`
+                : 'Оцените первую карточку — начнётся серия ежедневных тренировок.'}
+          </p>
+
+          <div className="daily-panel-controls">
+            <label className="cards-exam-label" htmlFor="home-daily-material">
+              Материал
+              <select
+                id="home-daily-material"
+                className="daily-material-select"
+                value={dailyMaterialId}
+                onChange={(event) => setManualDailyMaterialId(event.target.value)}
+              >
+                {materialsWithCards.map((material) => (
+                  <option key={material.id} value={material.id}>
+                    {material.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="cards-exam-label" htmlFor="home-daily-count">
+              Вопросов
+              <input
+                id="home-daily-count"
+                className="cards-exam-input"
+                type="number"
+                min={1}
+                max={totalCardsAll}
+                value={dailyCount}
+                onChange={(event) => setDailyCount(event.target.value)}
+              />
+            </label>
+            <a
+              className="action-button"
+              href={cardsModeHref(dailyMaterialId || materialsWithCards[0]?.id || '', {
+                mode: 'daily',
+                count: dailyCountForHref,
+              })}
+            >
+              <Zap size={15} aria-hidden="true" />
+              Ежедневная тренировка
+            </a>
+            {/* <a
+              className="cards-ghost-button daily-variant-button"
+              href={variantHref({ count: dailyCountForHref })}
+            >
+              <Ticket size={14} aria-hidden="true" />
+              Собрать вариант
+            </a> */}
+          </div>
+        </section>
+      )}
 
       <section className="subject-grid">
         {subjects.map((subject) => (
@@ -87,6 +302,40 @@ export default function Home() {
           </a>
         ))}
       </section>
+
+      {inProgressMaterials.length > 0 && (
+        <section className="mini-tests">
+          <div className="mini-tests-head">
+            <h2>Прогресс по карточкам</h2>
+            <span className="mini-tests-total">
+              Выучено {cardTotals.learned} из {totalCardsAll}
+            </span>
+          </div>
+          <div className="mini-tests-grid cards-progress-grid">
+            {inProgressMaterials.map(({ material, progress }) => (
+              <div key={material.id} className="mini-test-card mini-card-progress-card">
+                <ProgressRings progress={progress} />
+                <a className="mini-test-title card-progress-title" href={cardsHref(material.id)}>
+                  {material.title}
+                </a>
+                <span className="mini-test-meta">
+                  Выучено {progress.learned} из {progress.total} · забыто {progress.forgot}
+                </span>
+                <span className="card-progress-remaining">
+                  Осталось выучить: {progress.total - progress.learned}
+                </span>
+                <a
+                  className="card-progress-daily"
+                  href={cardsModeHref(material.id, { mode: 'daily', count: dailyCountForHref })}
+                >
+                  <Zap size={13} aria-hidden="true" />
+                  Ежедневная по этому материалу
+                </a>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {allMaterials.some((material) => material.hasTest) && (
         <section className="mini-tests">

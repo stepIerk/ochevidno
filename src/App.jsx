@@ -9,6 +9,7 @@ import { useRoute } from './lib/router.js'
 const MaterialView = lazy(() => import('./components/MaterialView.jsx'))
 const PdfView = lazy(() => import('./components/PdfView.jsx'))
 const CardsPage = lazy(() => import('./components/CardsPage.jsx'))
+const VariantCardsPage = lazy(() => import('./components/VariantCardsPage.jsx'))
 const TestPage = lazy(() => import('./components/TestPage.jsx'))
 
 function NotFound({ message }) {
@@ -47,6 +48,8 @@ export default function App() {
     if (route.name === 'material') {
       const material = getMaterial(route.id)
       document.title = material ? `${material.title} — ${site.title}` : site.title
+    } else if (route.name === 'variant') {
+      document.title = `Вариант по карточкам — ${site.title}`
     } else if (route.name === 'cards') {
       const material = getMaterial(route.id)
       document.title = material ? `Проверка знаний — ${material.title} — ${site.title}` : site.title
@@ -87,12 +90,26 @@ export default function App() {
     page = subject ? <SubjectPage subject={subject} /> : <NotFound message="Предмет не найден" />
   } else if (route.name === 'cards') {
     const material = getMaterial(route.id)
+    const cardsMode = route.query.get('mode') ?? ''
+    const cardsCount = route.query.get('count') ?? ''
     page = material ? (
       <Suspense fallback={<p className="empty">Загрузка карточек…</p>}>
-        <CardsPage key={material.id} material={material} />
+        <CardsPage
+          key={`${material.id}?${cardsMode}?${cardsCount}`}
+          material={material}
+          initialMode={cardsMode}
+          initialCount={cardsCount}
+        />
       </Suspense>
     ) : (
       <NotFound message="Материал не найден" />
+    )
+  } else if (route.name === 'variant') {
+    const variantCount = route.query.get('count')
+    page = (
+      <Suspense fallback={<p className="empty">Загрузка варианта…</p>}>
+        <VariantCardsPage key={variantCount ?? ''} initialCount={variantCount} />
+      </Suspense>
     )
   } else if (route.name === 'test') {
     const material = getMaterial(route.id)

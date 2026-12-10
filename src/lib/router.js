@@ -12,6 +12,7 @@ function parseHash() {
   if (segments[0] === 'm' && segments[1]) return { name: 'material', id: segments[1], query }
   if (segments[0] === 's' && segments[1]) return { name: 'subject', id: segments[1], query }
   if (segments[0] === 'cards' && segments[1]) return { name: 'cards', id: segments[1], query }
+  if (segments[0] === 'variant') return { name: 'variant', id: null, query }
   if (segments[0] === 'test' && segments[1]) return { name: 'test', id: segments[1], query }
   return { name: 'notfound', id: null, query }
 }
@@ -47,4 +48,22 @@ export function cardsHref(id) {
 
 export function testHref(id) {
   return `#/test/${encodeURIComponent(id)}`
+}
+
+// Вариант по всем карточкам: `#/variant?count=12`
+export function variantHref({ count } = {}) {
+  const parsed = Number.parseInt(count, 10)
+  return Number.isFinite(parsed) && parsed > 0 ? `#/variant?count=${parsed}` : '#/variant'
+}
+
+// Экран карточек конкретного материала в заданном режиме:
+// `#/cards/<id>?mode=daily&count=10` (mode: daily | forgotten | exam | topic | all)
+export function cardsModeHref(id, { mode, count } = {}) {
+  const params = new URLSearchParams()
+  if (mode) params.set('mode', mode)
+  const parsed = Number.parseInt(count, 10)
+  if (Number.isFinite(parsed) && parsed > 0) params.set('count', String(parsed))
+  const query = params.toString()
+  const base = `#/cards/${encodeURIComponent(id)}`
+  return query ? `${base}?${query}` : base
 }
