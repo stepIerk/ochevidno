@@ -39,6 +39,82 @@ function shuffledIndices(indices) {
   return shuffledOrder(indices.length).map((index) => indices[index])
 }
 
+// Лента номеров карточек для режима «Весь материал»: одна строка со скроллом
+// по горизонтали. Точка над номером — статус карточки: залитая — выучено,
+// полая — забыто, без точки — ещё не отмечено. Номера идут по порядку карточек
+// в материале, поэтому при перемешивании клик всё равно ведёт к той же карточке.
+function CardIndexStrip({ cards, statuses, currentCardIndex, onSelect }) {
+  const stripRef = useRef(null)
+  const itemRefs = useRef(new Map())
+  const scrolledRef = useRef(false)
+
+  // Текущий номер всегда держим по центру ленты (первый раз — без анимации).
+  useEffect(() => {
+    const strip = stripRef.current
+    const item = itemRefs.current.get(currentCardIndex)
+    if (!strip || !item) return
+    const left = Math.max(0, item.offsetLeft - strip.clientWidth / 2 + item.clientWidth / 2)
+    if (!scrolledRef.current) {
+      scrolledRef.current = true
+      strip.scrollLeft = left
+      return
+    }
+    strip.scrollTo({ left, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
+  }, [currentCardIndex])
+
+  return (
+    <div className="cards-index">
+      <div className="cards-index-head">
+        <span className="cards-index-title">Номера карточек</span>
+        <span className="cards-index-legend" aria-hidden="true">
+          <span className="cards-index-legend-item">
+            <span className="cards-index-dot is-learned" />
+            Выучено
+          </span>
+          <span className="cards-index-legend-item">
+            <span className="cards-index-dot is-forgot" />
+            Забыто
+          </span>
+        </span>
+      </div>
+      <div className="cards-index-strip" ref={stripRef} role="group" aria-label="Карточки по номерам">
+        {cards.map((item, cardIndex) => {
+          const status = statuses[item.id] ?? null
+          const isCurrent = cardIndex === currentCardIndex
+          const statusLabel =
+            status === CARD_STATUS_LEARNED
+              ? 'выучено'
+              : status === CARD_STATUS_FORGOT
+                ? 'забыто'
+                : 'не отмечено'
+          return (
+            <button
+              key={item.id}
+              ref={(element) => {
+                if (element) itemRefs.current.set(cardIndex, element)
+                else itemRefs.current.delete(cardIndex)
+              }}
+              type="button"
+              className={`cards-index-item${status === CARD_STATUS_LEARNED ? ' is-learned' : status === CARD_STATUS_FORGOT ? ' is-forgot' : ''}${isCurrent ? ' is-current' : ''}`}
+              onClick={() => onSelect(cardIndex)}
+              aria-current={isCurrent ? 'true' : undefined}
+              aria-label={`Карточка ${cardIndex + 1} — ${statusLabel}${isCurrent ? ', текущая' : ''}`}
+              title={
+                item.topic
+                  ? `${cardIndex + 1}. ${item.topic} — ${statusLabel}`
+                  : `Карточка ${cardIndex + 1} — ${statusLabel}`
+              }
+            >
+              <span className={`cards-index-dot${status ? ` is-${status}` : ''}`} aria-hidden="true" />
+              <span className="cards-index-number">{cardIndex + 1}</span>
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 // Ежедневная подборка по одному материалу: сначала забытые, затем новые,
 // при нехватке — уже выученные для повторения. Всего — заданное количество.
 function dailyDeckIndices(cards, countValue, statusMap) {
@@ -176,10 +252,10 @@ export default function CardsPage({ material, initialMode = '', initialCount = '
     setShuffled(false)
   }
 
-  const move = useCallback(
-    (delta) => {
+  const goToPosition = useCallback(
+    (targetPosition) => {
       if (deckTotal === 0) return
-      const target = Math.min(Math.max(position + delta, 0), deckTotal - 1)
+      const target = Math.min(Math.max(targetPosition, 0), deckTotal - 1)
       if (target === position || motion) return
       if (prefersReducedMotion()) {
         setPosition(target)
@@ -187,7 +263,7 @@ export default function CardsPage({ material, initialMode = '', initialCount = '
         return
       }
       clearTimers()
-      const dir = delta > 0 ? 'next' : 'prev'
+      const dir = target > position ? 'next' : 'prev'
       setMotion({ dir, phase: 'out' })
       timersRef.current.push(
         window.setTimeout(() => {
@@ -199,6 +275,25 @@ export default function CardsPage({ material, initialMode = '', initialCount = '
       )
     },
     [position, deckTotal, motion, clearTimers],
+  )
+
+  const move = useCallback(
+    (delta) => goToPosition(position + delta),
+    [goToPosition, position],
+  )
+
+  // Карточка (по её номеру в материале) → позиция в текущей колоде.
+  const positionByCard = useMemo(
+    () => new Map(order.map((cardIndex, deckPosition) => [cardIndex, deckPosition])),
+    [order],
+  )
+
+  const goToCard = useCallback(
+    (cardIndex) => {
+      const target = positionByCard.get(cardIndex)
+      if (target !== undefined) goToPosition(target)
+    },
+    [positionByCard, goToPosition],
   )
 
   const flip = useCallback(() => {
@@ -529,34 +624,44 @@ export default function CardsPage({ material, initialMode = '', initialCount = '
       )}
 
       {card ? (
-        <FlashcardDeck
-          card={card}
-          status={currentStatus}
-          flipped={flipped}
-          motion={motion}
-          position={position}
-          deckTotal={deckTotal}
-          onCardClick={onCardClick}
-          onTouchStart={onTouchStart}
-          onTouchEnd={onTouchEnd}
-          onMove={move}
-          onMark={mark}
-          markDisabled={!progressLoaded}
-          metaActions={(
-            <>
-              <button type="button" className="cards-ghost-button" onClick={shuffle}>
-                <Shuffle size={14} aria-hidden="true" />
-                Перемешать
-              </button>
-              {shuffled && (
-                <button type="button" className="cards-ghost-button" onClick={reset}>
-                  <RotateCcw size={14} aria-hidden="true" />
-                  Сброс
-                </button>
-              )}
-            </>
+        <>
+          {mode === 'all' && deckTotal > 1 && (
+            <CardIndexStrip
+              cards={cards}
+              statuses={statuses}
+              currentCardIndex={order[position]}
+              onSelect={goToCard}
+            />
           )}
-        />
+          <FlashcardDeck
+            card={card}
+            status={currentStatus}
+            flipped={flipped}
+            motion={motion}
+            position={position}
+            deckTotal={deckTotal}
+            onCardClick={onCardClick}
+            onTouchStart={onTouchStart}
+            onTouchEnd={onTouchEnd}
+            onMove={move}
+            onMark={mark}
+            markDisabled={!progressLoaded}
+            metaActions={(
+              <>
+                <button type="button" className="cards-ghost-button" onClick={shuffle}>
+                  <Shuffle size={14} aria-hidden="true" />
+                  Перемешать
+                </button>
+                {shuffled && (
+                  <button type="button" className="cards-ghost-button" onClick={reset}>
+                    <RotateCcw size={14} aria-hidden="true" />
+                    Сброс
+                  </button>
+                )}
+              </>
+            )}
+          />
+        </>
       ) : total === 0 ? (
         <p className="empty">Для этого материала пока нет карточек.</p>
       ) : mode === 'forgotten' ? (

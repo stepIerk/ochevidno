@@ -42,6 +42,12 @@
           "title": "Сессия 1 семестр",
           "type": "exam",
           "file": "matan/session1.pdf"
+        },
+        {
+          "id": "matan-potok-kr",
+          "title": "Потоковая контрольная работа(камса)",
+          "type": "kr",
+          "file": "matan/potokkr.md"
         }
       ]
     },
