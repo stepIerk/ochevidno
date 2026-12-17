@@ -111,6 +111,12 @@
           "title": "Контрольная работа 2",
           "type": "kr",
           "file": "linal/kr2.md"
+        },
+        {
+          "id": "linal-exam-1",
+          "title": "Экзамен 1",
+          "type": "exam",
+          "file": "linal/exam-1sem.pdf"
         }
       ]
     }
