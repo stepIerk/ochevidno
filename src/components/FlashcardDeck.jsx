@@ -1,17 +1,20 @@
-import { Check, ChevronLeft, ChevronRight, FlipHorizontal, X } from 'lucide-react'
-import { CARD_STATUS_FORGOT, CARD_STATUS_LEARNED } from '../lib/cardProgress.js'
+import { Check, ChevronLeft, ChevronRight, FlipHorizontal, MicOff, X } from 'lucide-react'
+import { CARD_STATUS_FORGOT, CARD_STATUS_LEARNED, CARD_STATUS_VOICE_WRONG } from '../lib/cardProgress.js'
 import Markdown from './Markdown.jsx'
 
 function StatusBadge({ status }) {
   if (!status) return null
+  const isVoiceWrong = status === CARD_STATUS_VOICE_WRONG
   return (
     <span className={`flashcard-status is-${status}`}>
       {status === CARD_STATUS_LEARNED ? (
         <Check size={11} aria-hidden="true" />
+      ) : isVoiceWrong ? (
+        <MicOff size={11} aria-hidden="true" />
       ) : (
         <X size={11} aria-hidden="true" />
       )}
-      {status === CARD_STATUS_LEARNED ? 'Выучено' : 'Забыто'}
+      {status === CARD_STATUS_LEARNED ? 'Выучено' : isVoiceWrong ? 'Неверно (голос)' : 'Забыто'}
     </span>
   )
 }
@@ -34,6 +37,10 @@ export default function FlashcardDeck({
   onMark,
   markDisabled = false,
   metaActions = null,
+  // Голосовой режим: карточку нельзя перевернуть вручную до вердикта Колючки,
+  // а кнопки «Забыл/Выучил» заменяются на `footer` (запись, таймер, вердикт).
+  flipLocked = false,
+  footer = null,
 }) {
   const markButtonsDisabled = !flipped || markDisabled || Boolean(motion)
   const statusBadge = <StatusBadge status={status} />
@@ -48,12 +55,20 @@ export default function FlashcardDeck({
         className={`flashcard-stage${motion ? ` is-moving motion-${motion.phase} dir-${motion.dir}` : ''}`}
       >
         <div
-          className={`flashcard${flipped ? ' is-flipped' : ''}`}
+          className={`flashcard${flipped ? ' is-flipped' : ''}${flipLocked ? ' is-flip-locked' : ''}`}
           role="button"
-          tabIndex={0}
+          tabIndex={flipLocked ? -1 : 0}
           aria-pressed={flipped}
-          aria-label={flipped ? 'Показать вопрос' : 'Показать ответ'}
-          onClick={onCardClick}
+          aria-label={
+            flipLocked
+              ? flipped
+                ? 'Ответ'
+                : 'Вопрос. Карточка перевернётся после голосовой проверки'
+              : flipped
+                ? 'Показать вопрос'
+                : 'Показать ответ'
+          }
+          onClick={flipLocked ? undefined : onCardClick}
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
         >
@@ -76,7 +91,9 @@ export default function FlashcardDeck({
               </div>
               <span className="flashcard-flip-hint">
                 <FlipHorizontal size={13} aria-hidden="true" />
-                Нажмите, чтобы увидеть ответ
+                {flipLocked
+                  ? 'Ответьте голосом ниже — карточка перевернётся после проверки'
+                  : 'Нажмите, чтобы увидеть ответ'}
               </span>
             </div>
             <div className="flashcard-face flashcard-back" aria-hidden={!flipped}>
@@ -100,6 +117,9 @@ export default function FlashcardDeck({
         </div>
       </div>
 
+      {footer ? (
+        footer
+      ) : (
       <div className="cards-controls">
         <button
           type="button"
@@ -142,6 +162,7 @@ export default function FlashcardDeck({
           <ChevronRight size={17} aria-hidden="true" />
         </button>
       </div>
+      )}
 
       <div className="cards-meta">
         <span className="cards-counter">
@@ -150,11 +171,13 @@ export default function FlashcardDeck({
         {metaActions && <div className="cards-meta-actions">{metaActions}</div>}
       </div>
 
-      <p className="cards-hint">
-        Отвечайте вслух, затем нажимайте на карточку, чтобы перевернуть её и оценить себя.{' '}
-        <kbd>Пробел</kbd> — переворот, <kbd>1</kbd> — забыл, <kbd>2</kbd> — выучил, <kbd>←</kbd>
-        <kbd>→</kbd> — навигация, на телефоне — свайп.
-      </p>
+      {!footer && (
+        <p className="cards-hint">
+          Отвечайте вслух, затем нажимайте на карточку, чтобы перевернуть её и оценить себя.{' '}
+          <kbd>Пробел</kbd> — переворот, <kbd>1</kbd> — забыл, <kbd>2</kbd> — выучил, <kbd>←</kbd>
+          <kbd>→</kbd> — навигация, на телефоне — свайп.
+        </p>
+      )}
     </section>
   )
 }

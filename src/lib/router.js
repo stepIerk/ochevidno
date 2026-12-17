@@ -57,7 +57,7 @@ export function variantHref({ count } = {}) {
 }
 
 // Экран карточек конкретного материала в заданном режиме:
-// `#/cards/<id>?mode=daily&count=10` (mode: daily | forgotten | exam | topic | all)
+// `#/cards/<id>?mode=daily&count=10` (mode: daily | forgotten | voiceWrong | voice | exam | topic | all)
 export function cardsModeHref(id, { mode, count } = {}) {
   const params = new URLSearchParams()
   if (mode) params.set('mode', mode)

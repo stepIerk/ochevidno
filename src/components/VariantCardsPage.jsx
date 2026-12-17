@@ -5,6 +5,7 @@ import { shuffledOrder } from '../lib/cards.js'
 import {
   CARD_STATUS_FORGOT,
   CARD_STATUS_LEARNED,
+  CARD_STATUS_VOICE_WRONG,
   getAllCardProgress,
   setCardStatus,
 } from '../lib/cardProgress.js'
@@ -60,12 +61,14 @@ function buildVariantDeck(count, progress) {
   const size = Number.isFinite(parsed) ? Math.min(Math.max(parsed, 1), total) : Math.min(DEFAULT_COUNT, total)
 
   const forgot = []
+  const voiceWrong = []
   const rest = []
   for (const entry of entries) {
     if (progress[entry.key] === CARD_STATUS_FORGOT) forgot.push(entry)
+    else if (progress[entry.key] === CARD_STATUS_VOICE_WRONG) voiceWrong.push(entry)
     else rest.push(entry)
   }
-  return [...shuffledCopy(forgot), ...shuffledCopy(rest)].slice(0, size)
+  return [...shuffledCopy(forgot), ...shuffledCopy(voiceWrong), ...shuffledCopy(rest)].slice(0, size)
 }
 
 export default function VariantCardsPage({ initialCount = null }) {

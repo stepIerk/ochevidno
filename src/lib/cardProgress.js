@@ -2,7 +2,8 @@
 //
 // База `ochevidno`, стор `card-progress`. Запись:
 //   { key: `${materialId}:${cardId}`, materialId, cardId, status, updatedAt }
-// где status — 'learned' («выучил») или 'forgot' («забыл»).
+// где status — 'learned' («выучил»), 'forgot' («забыл») или
+// 'voice-wrong' («неверно голосом» — провал в голосовом режиме).
 // Если IndexedDB недоступна (приватный режим, старый браузер), прогресс
 // держится в памяти вкладки: сессия работает как раньше, просто не переживает перезагрузку.
 
@@ -12,8 +13,12 @@ const STORE_NAME = 'card-progress'
 
 export const CARD_STATUS_LEARNED = 'learned'
 export const CARD_STATUS_FORGOT = 'forgot'
+// «Неверно голосом»: карточка не выучена по самооценке, а провалена в голосовом
+// режиме (ответ проверял не пользователь, а Колючка по транскрипту). Отдельный
+// тип, а не тот же forgot: подборки, счётчики и значки у них свои.
+export const CARD_STATUS_VOICE_WRONG = 'voice-wrong'
 
-const VALID_STATUSES = new Set([CARD_STATUS_LEARNED, CARD_STATUS_FORGOT])
+const VALID_STATUSES = new Set([CARD_STATUS_LEARNED, CARD_STATUS_FORGOT, CARD_STATUS_VOICE_WRONG])
 
 const memoryFallback = new Map() // key -> record
 let dbPromise = null

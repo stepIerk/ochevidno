@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronLeft, RotateCcw, Shuffle, Ticket, Zap } from 'lucide-react'
+import { ChevronLeft, Mic, RotateCcw, Shuffle, Ticket, Zap } from 'lucide-react'
 import { materialHref, subjectHref } from '../lib/router.js'
 import { buildTicket, groupCardsByTopic, shuffledOrder } from '../lib/cards.js'
 import {
   CARD_STATUS_FORGOT,
   CARD_STATUS_LEARNED,
+  CARD_STATUS_VOICE_WRONG,
   getCardProgress,
   setCardStatus,
 } from '../lib/cardProgress.js'
 import { recordActivityDay } from '../lib/activity.js'
+import { useVoiceSettings } from '../lib/voiceSettings.js'
 import FlashcardDeck from './FlashcardDeck.jsx'
+import VoiceSession from './VoiceSession.jsx'
 
 function cardsWord(count) {
   const mod10 = count % 10
@@ -75,6 +78,10 @@ function CardIndexStrip({ cards, statuses, currentCardIndex, onSelect }) {
             <span className="cards-index-dot is-forgot" />
             Забыто
           </span>
+          <span className="cards-index-legend-item">
+            <span className="cards-index-dot is-voice-wrong" />
+            Неверно (голос)
+          </span>
         </span>
       </div>
       <div className="cards-index-strip" ref={stripRef} role="group" aria-label="Карточки по номерам">
@@ -86,7 +93,9 @@ function CardIndexStrip({ cards, statuses, currentCardIndex, onSelect }) {
               ? 'выучено'
               : status === CARD_STATUS_FORGOT
                 ? 'забыто'
-                : 'не отмечено'
+                : status === CARD_STATUS_VOICE_WRONG
+                  ? 'неверно голосом'
+                  : 'не отмечено'
           return (
             <button
               key={item.id}
@@ -95,7 +104,7 @@ function CardIndexStrip({ cards, statuses, currentCardIndex, onSelect }) {
                 else itemRefs.current.delete(cardIndex)
               }}
               type="button"
-              className={`cards-index-item${status === CARD_STATUS_LEARNED ? ' is-learned' : status === CARD_STATUS_FORGOT ? ' is-forgot' : ''}${isCurrent ? ' is-current' : ''}`}
+              className={`cards-index-item${status ? ` is-${status}` : ''}${isCurrent ? ' is-current' : ''}`}
               onClick={() => onSelect(cardIndex)}
               aria-current={isCurrent ? 'true' : undefined}
               aria-label={`Карточка ${cardIndex + 1} — ${statusLabel}${isCurrent ? ', текущая' : ''}`}
@@ -124,15 +133,22 @@ function dailyDeckIndices(cards, countValue, statusMap) {
   const size = Number.isFinite(parsed) ? Math.min(Math.max(parsed, 1), total) : Math.min(10, total)
 
   const forgot = []
+  const voiceWrong = []
   const fresh = []
   const learned = []
   cards.forEach((card, index) => {
     const status = statusMap[card.id]
     if (status === CARD_STATUS_FORGOT) forgot.push(index)
+    else if (status === CARD_STATUS_VOICE_WRONG) voiceWrong.push(index)
     else if (status === CARD_STATUS_LEARNED) learned.push(index)
     else fresh.push(index)
   })
-  return [...shuffledIndices(forgot), ...shuffledIndices(fresh), ...shuffledIndices(learned)].slice(0, size)
+  return [
+    ...shuffledIndices(forgot),
+    ...shuffledIndices(voiceWrong),
+    ...shuffledIndices(fresh),
+    ...shuffledIndices(learned),
+  ].slice(0, size)
 }
 
 export default function CardsPage({ material, initialMode = '', initialCount = '' }) {
@@ -142,7 +158,9 @@ export default function CardsPage({ material, initialMode = '', initialCount = '
   const hasModes = topicGroups.length >= 2
 
   const [mode, setMode] = useState(() =>
-    initialMode === 'daily' || initialMode === 'forgotten' ? initialMode : 'all',
+    initialMode === 'daily' || initialMode === 'forgotten' || initialMode === 'voiceWrong' || initialMode === 'voice'
+      ? initialMode
+      : 'all',
   )
   const [selectedTopic, setSelectedTopic] = useState(() => topicGroups[0]?.name ?? null)
   const [shuffleAll, setShuffleAll] = useState(false)
@@ -160,6 +178,7 @@ export default function CardsPage({ material, initialMode = '', initialCount = '
   const [motion, setMotion] = useState(null)
   const [statuses, setStatuses] = useState({})
   const [progressLoaded, setProgressLoaded] = useState(false)
+  const [voiceSettings, updateVoiceSettings] = useVoiceSettings()
   const swipeStart = useRef(null)
   const suppressClick = useRef(false)
   const timersRef = useRef([])
@@ -194,12 +213,14 @@ export default function CardsPage({ material, initialMode = '', initialCount = '
   const statusCounts = useMemo(() => {
     let learned = 0
     let forgot = 0
+    let voiceWrong = 0
     for (const item of cards) {
       const status = statuses[item.id]
       if (status === CARD_STATUS_LEARNED) learned += 1
       else if (status === CARD_STATUS_FORGOT) forgot += 1
+      else if (status === CARD_STATUS_VOICE_WRONG) voiceWrong += 1
     }
-    return { learned, forgot }
+    return { learned, forgot, voiceWrong }
   }, [cards, statuses])
 
   const currentStatus = card ? (statuses[card.id] ?? null) : null
@@ -228,6 +249,9 @@ export default function CardsPage({ material, initialMode = '', initialCount = '
       if (nextMode === 'forgotten') {
         return cards.flatMap((item, index) => (statuses[item.id] === CARD_STATUS_FORGOT ? [index] : []))
       }
+      if (nextMode === 'voiceWrong') {
+        return cards.flatMap((item, index) => (statuses[item.id] === CARD_STATUS_VOICE_WRONG ? [index] : []))
+      }
       if (nextMode === 'all' && shuffleAll) return shuffledOrder(total)
       return identityOrder(total)
     },
@@ -241,7 +265,7 @@ export default function CardsPage({ material, initialMode = '', initialCount = '
   if (
     progressLoaded &&
     !initialApplied &&
-    (initialMode === 'daily' || initialMode === 'forgotten')
+    (initialMode === 'daily' || initialMode === 'forgotten' || initialMode === 'voiceWrong')
   ) {
     setInitialApplied(true)
     const indices = deckForMode(initialMode)
@@ -314,11 +338,11 @@ export default function CardsPage({ material, initialMode = '', initialCount = '
       recordActivityDay()
 
       if (
-        (mode === 'forgotten' || mode === 'daily') &&
-        previousStatus === CARD_STATUS_FORGOT &&
+        (mode === 'forgotten' || mode === 'voiceWrong' || mode === 'daily') &&
+        (previousStatus === CARD_STATUS_FORGOT || previousStatus === CARD_STATUS_VOICE_WRONG) &&
         status === CARD_STATUS_LEARNED
       ) {
-        // В подборках «Забытые» и «Ежедневная» выученная карточка сразу покидает колоду.
+        // В подборках «Забытые», «Неверные (голос)» и «Ежедневная» выученная карточка сразу покидает колоду.
         const nextOrder = order.filter((_, index) => index !== position)
         clearTimers()
         setMotion(null)
@@ -338,10 +362,28 @@ export default function CardsPage({ material, initialMode = '', initialCount = '
     [card, flipped, motion, progressLoaded, order, position, mode, deckTotal, move, clearTimers, material.id, statuses],
   )
 
+  // Вердикт голосового режима (Колючка / таймаут / пропуск / ручная правка):
+  // статус ставит не клик по кнопке, а VoiceSession по итогам проверки.
+  const handleVoiceStatus = useCallback(
+    (cardId, status) => {
+      setStatuses((prev) => ({ ...prev, [cardId]: status }))
+      setCardStatus(material.id, cardId, status)
+      recordActivityDay()
+    },
+    [material.id],
+  )
+
   const selectMode = useCallback(
     (nextMode) => {
       if (nextMode === mode) return
       setMode(nextMode)
+      if (nextMode === 'voice') {
+        // Колода голосовой сессии живёт внутри VoiceSession; обычную здесь не трогаем.
+        clearTimers()
+        setMotion(null)
+        setFlipped(false)
+        return
+      }
       if (nextMode === 'topic') {
         const name = selectedTopic ?? topicGroups[0]?.name ?? null
         setSelectedTopic(name)
@@ -409,6 +451,9 @@ export default function CardsPage({ material, initialMode = '', initialCount = '
 
   useEffect(() => {
     const onKey = (event) => {
+      // В голосовом режиме карточкой управляет VoiceSession, а не эти клавиши:
+      // «1/2» и переворот здесь означали бы отметки мимо вердикта Колючки.
+      if (mode === 'voice') return
       const target = event.target
       const tag = target instanceof HTMLElement ? target.tagName : ''
       if (tag === 'INPUT' || tag === 'TEXTAREA' || target?.isContentEditable) return
@@ -428,7 +473,7 @@ export default function CardsPage({ material, initialMode = '', initialCount = '
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [flip, move, mark])
+  }, [flip, move, mark, mode])
 
   const onTouchStart = (event) => {
     const touch = event.touches[0]
@@ -462,8 +507,10 @@ export default function CardsPage({ material, initialMode = '', initialCount = '
       : `${total} ${cardsWord(total)}`
 
   const progressLabel =
-    progressLoaded && statusCounts.learned + statusCounts.forgot > 0
-      ? ` · Выучено: ${statusCounts.learned} · Забыто: ${statusCounts.forgot}`
+    progressLoaded && statusCounts.learned + statusCounts.forgot + statusCounts.voiceWrong > 0
+      ? ` · Выучено: ${statusCounts.learned} · Забыто: ${statusCounts.forgot}${
+          statusCounts.voiceWrong > 0 ? ` · Неверно голосом: ${statusCounts.voiceWrong}` : ''
+        }`
       : ''
 
   return (
@@ -530,6 +577,28 @@ export default function CardsPage({ material, initialMode = '', initialCount = '
               title={progressLoaded ? undefined : 'Загрузка прогресса…'}
             >
               Забытые{progressLoaded ? ` (${statusCounts.forgot})` : ''}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'voiceWrong'}
+              className={`chip${mode === 'voiceWrong' ? ' is-active' : ''}`}
+              onClick={() => selectMode('voiceWrong')}
+              disabled={!progressLoaded}
+              title={progressLoaded ? undefined : 'Загрузка прогресса…'}
+            >
+              Неверные (голос){progressLoaded ? ` (${statusCounts.voiceWrong})` : ''}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === 'voice'}
+              className={`chip chip-kolyuchka${mode === 'voice' ? ' is-active' : ''}`}
+              onClick={() => selectMode('voice')}
+              title="Новая функция: диктуйте ответ голосом — распознает Whisper, проверит Колючка"
+            >
+              <Mic size={13} aria-hidden="true" /> Колючка
+              <span className="kolyuchka-new-badge">новое</span>
             </button>
             {hasModes && (
               <button
@@ -600,6 +669,21 @@ export default function CardsPage({ material, initialMode = '', initialCount = '
             </p>
           )}
 
+          {mode === 'voiceWrong' && (
+            <p className="cards-mode-note">
+              Только карточки, проваленные в голосовом режиме («Неверные (голос)» — отдельный тип,
+              не «Забыто»). Отметьте «Выучил» — карточка уйдёт из этой подборки.
+            </p>
+          )}
+
+          {mode === 'voice' && (
+            <p className="cards-mode-note">
+              Диктуйте ответ вслух на время: Whisper Turbo распознает речь, Колючка сверит текст с
+              эталоном. Верно — карточка станет выученной, неверно — отдельной подборкой «Неверные
+              (голос)». Нужен свой ключ Groq — настройка ниже.
+            </p>
+          )}
+
           {mode === 'exam' && (
             <div className="cards-exam">
               <label className="cards-exam-label" htmlFor="cards-exam-count">
@@ -623,7 +707,18 @@ export default function CardsPage({ material, initialMode = '', initialCount = '
         </div>
       )}
 
-      {card ? (
+      {mode === 'voice' ? (
+        <VoiceSession
+          cards={cards}
+          total={total}
+          initialCount={initialCount}
+          settings={voiceSettings}
+          updateSettings={updateVoiceSettings}
+          statuses={statuses}
+          onStatusChange={handleVoiceStatus}
+          onExit={() => selectMode('all')}
+        />
+      ) : card ? (
         <>
           {mode === 'all' && deckTotal > 1 && (
             <CardIndexStrip
@@ -664,11 +759,13 @@ export default function CardsPage({ material, initialMode = '', initialCount = '
         </>
       ) : total === 0 ? (
         <p className="empty">Для этого материала пока нет карточек.</p>
-      ) : mode === 'forgotten' ? (
+      ) : mode === 'forgotten' || mode === 'voiceWrong' ? (
         <div className="empty cards-empty">
           <p>
             {progressLoaded
-              ? 'Забытых карточек пока нет. Переверните карточку и отметьте «Забыл» — она появится в этой подборке.'
+              ? mode === 'voiceWrong'
+                ? 'Карточек, проваленных Колючкой, пока нет. Пройдите режим «Колючка» — неверные ответы она отметит сюда.'
+                : 'Забытых карточек пока нет. Переверните карточку и отметьте «Забыл» — она появится в этой подборке.'
               : 'Загрузка прогресса…'}
           </p>
           {progressLoaded && (

@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowUpRight, Check, ChevronDown, Copy, Flame, FolderOpen, Zap } from 'lucide-react'
+import { ArrowUpRight, Check, ChevronDown, Copy, Flame, FolderOpen, Sparkles, Zap } from 'lucide-react'
 import { allMaterials, site, subjects, typeLabel } from '../lib/content.js'
 import { getTestStats } from '../lib/stats.js'
 import {
   CARD_STATUS_FORGOT,
   CARD_STATUS_LEARNED,
+  CARD_STATUS_VOICE_WRONG,
   getAllCardProgress,
 } from '../lib/cardProgress.js'
 import { activityDaysFromRecords, computeStreak, getActivityDays } from '../lib/activity.js'
@@ -12,6 +13,7 @@ import { cardsHref, cardsModeHref, testHref } from '../lib/router.js'
 import { subjectHref } from '../lib/router.js'
 import MaterialList from './MaterialList.jsx'
 import Markdown from './Markdown.jsx'
+import KolyuchkaUsageBar from './KolyuchkaUsageBar.jsx'
 import contentFormat from '../../CONTENT_FORMAT.md?raw'
 
 const ALL = 'all'
@@ -31,6 +33,7 @@ function buildCardProgress(records) {
     byMaterial.set(material.id, {
       learned: 0,
       forgot: 0,
+      voiceWrong: 0,
       total: material.cards.length,
       cardIds: new Set(material.cards.map((card) => card.id)),
     })
@@ -40,6 +43,7 @@ function buildCardProgress(records) {
     if (!entry || !entry.cardIds.has(record.cardId)) continue
     if (record.status === CARD_STATUS_LEARNED) entry.learned += 1
     else if (record.status === CARD_STATUS_FORGOT) entry.forgot += 1
+    else if (record.status === CARD_STATUS_VOICE_WRONG) entry.voiceWrong += 1
   }
   return byMaterial
 }
@@ -119,13 +123,15 @@ export default function Home() {
   const cardTotals = useMemo(() => {
     let learned = 0
     let forgot = 0
+    let voiceWrong = 0
     if (cardProgressByMaterial) {
       for (const entry of cardProgressByMaterial.values()) {
         learned += entry.learned
         forgot += entry.forgot
+        voiceWrong += entry.voiceWrong
       }
     }
-    return { learned, forgot, fresh: Math.max(totalCardsAll - learned - forgot, 0) }
+    return { learned, forgot, voiceWrong, fresh: Math.max(totalCardsAll - learned - forgot - voiceWrong, 0) }
   }, [cardProgressByMaterial, totalCardsAll])
 
   // Показываем только материалы, по которым уже есть прогресс и есть что учить:
@@ -136,7 +142,9 @@ export default function Home() {
       .map((material) => ({ material, progress: cardProgressByMaterial.get(material.id) }))
       .filter(
         ({ progress }) =>
-          progress && progress.learned + progress.forgot > 0 && progress.learned < progress.total,
+          progress &&
+          progress.learned + progress.forgot + progress.voiceWrong > 0 &&
+          progress.learned < progress.total,
       )
   }, [cardProgressByMaterial])
 
@@ -197,9 +205,12 @@ export default function Home() {
     <div className="home">
       <span className="home-theta" aria-hidden="true">Θ</span>
       <section className="hero">
-        <p className="hero-badge">
-          <span className="hero-badge-version">v1.7</span>
-          <span>Новый режим треннировки и обновление карточек</span>
+        <p className="hero-badge hero-badge-kolyuchka">
+          <span className="hero-badge-version">v2</span>
+          <Sparkles size={18} aria-hidden="true" />
+          <span>
+            Добавлена <strong>Колючка</strong> — голосовая проверка карточек
+          </span>
         </p>
         <h1>{site.title}</h1>
         {site.subtitle && <p className="hero-subtitle">{site.subtitle}</p>}
@@ -208,6 +219,9 @@ export default function Home() {
           {allMaterials.length} {plural(allMaterials.length, 'материал', 'материала', 'материалов')} ·{' '}
           поиск <kbd>⌘K</kbd>
         </p>
+        <div className="hero-kolyuchka-bar">
+          <KolyuchkaUsageBar hideWhenNoKey />
+        </div>
       </section>
 
       {totalCardsAll > 0 && (
@@ -320,6 +334,7 @@ export default function Home() {
                 </a>
                 <span className="mini-test-meta">
                   Выучено {progress.learned} из {progress.total} · забыто {progress.forgot}
+                  {progress.voiceWrong > 0 ? ` · неверно голосом ${progress.voiceWrong}` : ''}
                 </span>
                 <span className="card-progress-remaining">
                   Осталось выучить: {progress.total - progress.learned}
