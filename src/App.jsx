@@ -11,6 +11,7 @@ const PdfView = lazy(() => import('./components/PdfView.jsx'))
 const CardsPage = lazy(() => import('./components/CardsPage.jsx'))
 const VariantCardsPage = lazy(() => import('./components/VariantCardsPage.jsx'))
 const TestPage = lazy(() => import('./components/TestPage.jsx'))
+const ExamPrepPage = lazy(() => import('./components/ExamPrepPage.jsx'))
 
 function NotFound({ message }) {
   return (
@@ -56,6 +57,9 @@ export default function App() {
     } else if (route.name === 'test') {
       const material = getMaterial(route.id)
       document.title = material ? `Тест — ${material.title} — ${site.title}` : site.title
+    } else if (route.name === 'exam') {
+      const material = getMaterial(route.id)
+      document.title = material ? `Подготовка к экзамену — ${material.title} — ${site.title}` : site.title
     } else if (route.name === 'subject') {
       const subject = getSubject(route.id)
       document.title = subject ? `${subject.name} — ${site.title}` : site.title
@@ -116,6 +120,16 @@ export default function App() {
     page = material ? (
       <Suspense fallback={<p className="empty">Загрузка теста…</p>}>
         <TestPage material={material} />
+      </Suspense>
+    ) : (
+      <NotFound message="Материал не найден" />
+    )
+  } else if (route.name === 'exam') {
+    const material = getMaterial(route.id)
+    const examBilet = route.query.get('bilet') ?? ''
+    page = material ? (
+      <Suspense fallback={<p className="empty">Загрузка подготовки к экзамену…</p>}>
+        <ExamPrepPage key={`${material.id}?${examBilet}`} material={material} initialBilet={examBilet} />
       </Suspense>
     ) : (
       <NotFound message="Материал не найден" />

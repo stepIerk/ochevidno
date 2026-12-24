@@ -1468,6 +1468,403 @@ mark {
   margin: 0.6em 0;
 }
 
+/* Выделяемые блоки %%тип%% … %%/%%: рамка цветом типа, подпись-плашка сверху.
+   Акцент задаётся переменной --callout-accent на каждый тип; тёмная тема —
+   облегчённые варианты того же цвета, чтобы рамка читалась на обоих фонах. */
+.md .md-callout {
+  --callout-accent: #64748b;
+  --callout-gap: 1.15em;
+  position: relative;
+  margin: var(--callout-gap) 0;
+  padding: 16px 14px 6px;
+  border: 1.5px solid var(--callout-accent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--callout-accent) 7%, var(--bg));
+}
+
+.md .md-callout--definition {
+  --callout-accent: #2563eb;
+}
+.md .md-callout--theorem {
+  --callout-accent: #7c3aed;
+}
+.md .md-callout--lemma {
+  --callout-accent: #0f766e;
+}
+.md .md-callout--proposition {
+  --callout-accent: #b45309;
+}
+.md .md-callout--corollary {
+  --callout-accent: #0891b2;
+}
+.md .md-callout--remark {
+  --callout-accent: #64748b;
+}
+.md .md-callout--proof {
+  --callout-accent: #15803d;
+  border-style: dashed;
+}
+.md .md-callout--example {
+  --callout-accent: #db2777;
+}
+.md .md-callout--property {
+  --callout-accent: #4f46e5;
+}
+.md .md-callout--task,
+.md .md-callout--exercise {
+  --callout-accent: #93370d;
+}
+
+[data-theme='dark'] .md .md-callout--definition {
+  --callout-accent: #60a5fa;
+}
+[data-theme='dark'] .md .md-callout--theorem {
+  --callout-accent: #a78bfa;
+}
+[data-theme='dark'] .md .md-callout--lemma {
+  --callout-accent: #2dd4bf;
+}
+[data-theme='dark'] .md .md-callout--proposition {
+  --callout-accent: #fbbf24;
+}
+[data-theme='dark'] .md .md-callout--corollary {
+  --callout-accent: #22d3ee;
+}
+[data-theme='dark'] .md .md-callout--remark {
+  --callout-accent: #94a3b8;
+}
+[data-theme='dark'] .md .md-callout--proof {
+  --callout-accent: #4ade80;
+}
+[data-theme='dark'] .md .md-callout--example {
+  --callout-accent: #f472b6;
+}
+[data-theme='dark'] .md .md-callout--property {
+  --callout-accent: #818cf8;
+}
+[data-theme='dark'] .md .md-callout--task,
+[data-theme='dark'] .md .md-callout--exercise {
+  --callout-accent: #fb923c;
+}
+
+/* Подпись сидит прямо на верхней рамке карточки. Градиентный фон в две
+   половины (фон страницы сверху, фон карточки снизу) «вырезает» рамку под
+   текстом без видимых прямоугольников. Обёртка <p> вокруг подписи парсером
+   схлопывается в ноль, чтобы не давала лишней пустоты. */
+.md .md-callout-label {
+  position: absolute;
+  top: 0;
+  left: 12px;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 4px;
+  background: linear-gradient(
+    to bottom,
+    var(--bg) 50%,
+    color-mix(in srgb, var(--callout-accent) 7%, var(--bg)) 50%
+  );
+  color: var(--callout-accent);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  line-height: 1.6;
+  text-transform: uppercase;
+}
+
+.md .md-callout > p:first-child:has(> .md-callout-label) {
+  margin: 0;
+  font-size: 0;
+  line-height: 0;
+}
+
+/* Внутри карточки плотнее, чем в обычном тексте: меньше пустого места. */
+.md .md-callout p {
+  margin: 0.5em 0;
+}
+
+.md .md-callout ul,
+.md .md-callout ol {
+  margin: 0.5em 0;
+}
+
+.md .md-callout > :last-child {
+  margin-bottom: 0;
+}
+
+.md .md-callout .md-callout {
+  margin: 1em 0;
+}
+
+/* Доказательство сразу после теоремы/леммы/утверждения/следствия/свойства —
+   не отдельная карточка, а пристыкованная нижняя часть той же карточки:
+   без верхней рамки и верхних скруглений, подпись — обычным заголовком
+   внутри. Если между ними стоит другой текст, доказательство остаётся
+   самостоятельной карточкой. */
+.md .md-callout--theorem + .md-callout--proof,
+.md .md-callout--lemma + .md-callout--proof,
+.md .md-callout--proposition + .md-callout--proof,
+.md .md-callout--corollary + .md-callout--proof,
+.md .md-callout--property + .md-callout--proof {
+  margin-top: calc(var(--callout-gap) * -1);
+  padding-top: 10px;
+  border-top: none;
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+
+.md .md-callout--theorem + .md-callout--proof > p:first-child:has(> .md-callout-label),
+.md .md-callout--lemma + .md-callout--proof > p:first-child:has(> .md-callout-label),
+.md .md-callout--proposition + .md-callout--proof > p:first-child:has(> .md-callout-label),
+.md .md-callout--corollary + .md-callout--proof > p:first-child:has(> .md-callout-label),
+.md .md-callout--property + .md-callout--proof > p:first-child:has(> .md-callout-label) {
+  margin: 0 0 8px;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.md .md-callout--theorem + .md-callout--proof .md-callout-label,
+.md .md-callout--lemma + .md-callout--proof .md-callout-label,
+.md .md-callout--proposition + .md-callout--proof .md-callout-label,
+.md .md-callout--corollary + .md-callout--proof .md-callout-label,
+.md .md-callout--property + .md-callout--proof .md-callout-label {
+  position: static;
+  transform: none;
+  padding: 2px 10px;
+  border: 1px solid color-mix(in srgb, var(--callout-accent) 45%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--callout-accent) 13%, var(--bg));
+}
+
+/* ---------- подготовка к экзамену ---------- */
+
+.exam-page {
+  max-width: 860px;
+  margin: 0 auto;
+}
+
+.exam-overview-progress {
+  height: 8px;
+  margin-bottom: 16px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-soft);
+  overflow: hidden;
+}
+
+.exam-overview-progress span {
+  display: block;
+  height: 100%;
+  background: var(--fg);
+  transition: width 0.3s ease;
+}
+
+.exam-bilet-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.exam-bilet-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-soft);
+  color: var(--fg);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.exam-bilet-card:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.exam-bilet-card:active {
+  transform: scale(0.99);
+}
+
+.exam-bilet-card-title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.45;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+
+.exam-bilet-card-meta {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.exam-bilet-card-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.exam-bilet-card-bar span {
+  display: block;
+  height: 100%;
+  background: var(--fg);
+  transition: width 0.3s ease;
+}
+
+.exam-bilet-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.exam-bilet-nav-mid {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.md .md-callout .exam-item-prompt {
+  margin: 0.2em 0 0.4em;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.exam-item-steps .exam-step {
+  position: relative;
+  margin: 0.5em 0;
+  cursor: pointer;
+}
+
+.exam-item-steps .exam-step:focus-visible {
+  outline: 2px solid var(--callout-accent);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.exam-blur-hint {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.exam-blur-hint > span {
+  padding: 4px 14px;
+  border: 1px solid var(--callout-accent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--callout-accent) 16%, var(--bg));
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+  color: var(--fg);
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.exam-blurred {
+  filter: blur(7px);
+  user-select: none;
+  pointer-events: none;
+}
+
+.exam-revealed {
+  filter: blur(0);
+}
+
+.exam-blurred,
+.exam-revealed {
+  transition: filter 0.35s ease;
+}
+
+.exam-state-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed color-mix(in srgb, var(--callout-accent) 40%, transparent);
+}
+
+.exam-state-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+}
+
+.exam-state-btn:hover:not(:disabled) {
+  color: var(--fg);
+}
+
+.exam-state-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.exam-state-btn.is-learned.is-active {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+.exam-state-btn.is-learning.is-active {
+  background: color-mix(in srgb, var(--callout-accent) 20%, var(--bg));
+  border-color: var(--callout-accent);
+  color: var(--fg);
+}
+
+.exam-state-btn.is-unknown.is-active {
+  border-style: dashed;
+  background: var(--bg-soft);
+  color: var(--fg);
+}
+
+.exam-item-empty {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.exam-drill {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.exam-drill-context {
+  margin-bottom: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .exam-blurred,
+  .exam-revealed,
+  .exam-bilet-card,
+  .exam-overview-progress span,
+  .exam-bilet-card-bar span {
+    transition: none;
+  }
+
+  .exam-bilet-card:hover {
+    transform: none;
+  }
+}
+
 .md code {
   font-family: var(--mono);
   font-size: 0.88em;

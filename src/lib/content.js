@@ -1,5 +1,6 @@
 import manifest from '../../content/manifest.json'
 import { parseCards } from './cards.js'
+import { parseExamPrep } from './examPrep.js'
 import { parseTests } from './tests.js'
 import { toPlainText } from './markdown.js'
 
@@ -58,6 +59,10 @@ export const subjects = (manifest.subjects ?? []).map((subject, subjectIndex) =>
     const pdf = loadPdf(pdfField)
     const cards = parseCards(loadRaw(material.cards))
     const tests = parseTests(loadRaw(material.test))
+    // Подготовка к экзамену разбирается из основного файла теории, но только
+    // если материал явно включён флагом examPrep в манифесте.
+    const examPrepData =
+      material.examPrep === true && raw ? parseExamPrep(raw) : { bilets: [], items: [] }
     return {
       ...material,
       raw,
@@ -67,6 +72,9 @@ export const subjects = (manifest.subjects ?? []).map((subject, subjectIndex) =>
       tests,
       testCount: tests.length,
       hasTest: tests.length > 0,
+      examBilets: examPrepData.bilets,
+      examItems: examPrepData.items,
+      hasExamPrep: examPrepData.items.length > 0,
       available: raw != null || pdf != null,
       index,
       subjectId: subject.id,

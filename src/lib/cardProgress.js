@@ -8,8 +8,12 @@
 // держится в памяти вкладки: сессия работает как раньше, просто не переживает перезагрузку.
 
 const DB_NAME = 'ochevidno'
-const DB_VERSION = 1
+// Версия общая с examProgress.js: разные версии открытия одной базы дали бы
+// VersionError. v2 добавила стор exam-progress, card-progress не тронут.
+export const PROGRESS_DB_VERSION = 2
+const DB_VERSION = PROGRESS_DB_VERSION
 const STORE_NAME = 'card-progress'
+export const EXAM_STORE_NAME = 'exam-progress'
 
 export const CARD_STATUS_LEARNED = 'learned'
 export const CARD_STATUS_FORGOT = 'forgot'
@@ -47,6 +51,10 @@ function openDatabase() {
         if (!db.objectStoreNames.contains(STORE_NAME)) {
           const store = db.createObjectStore(STORE_NAME, { keyPath: 'key' })
           store.createIndex('materialId', 'materialId', { unique: false })
+        }
+        if (!db.objectStoreNames.contains(EXAM_STORE_NAME)) {
+          const examStore = db.createObjectStore(EXAM_STORE_NAME, { keyPath: 'key' })
+          examStore.createIndex('materialId', 'materialId', { unique: false })
         }
       }
       request.onsuccess = () => {

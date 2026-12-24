@@ -10,7 +10,7 @@ import remarkMath from 'remark-math'
 import 'katex/dist/katex.min.css'
 import { useCodeSettings } from '../lib/codeSettings.js'
 import { codeLanguageLabel, highlightCode } from '../lib/highlight.js'
-import { normalizeMathDelimiters } from '../lib/markdown.js'
+import { normalizeMathDelimiters, transformCallouts } from '../lib/markdown.js'
 
 const remarkPlugins = [remarkGfm, remarkMath, remarkBreaks]
 const rehypePlugins = [rehypeRaw, [rehypeKatex, { throwOnError: false }], rehypeSlug]
@@ -129,7 +129,7 @@ const components = {
 }
 
 const Markdown = memo(function Markdown({ source }) {
-  const processed = useMemo(() => normalizeMathDelimiters(source), [source])
+  const processed = useMemo(() => transformCallouts(normalizeMathDelimiters(source)), [source])
   return (
     <ReactMarkdown remarkPlugins={remarkPlugins} rehypePlugins={rehypePlugins} components={components}>
       {processed}

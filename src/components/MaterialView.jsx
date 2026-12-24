@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Mark from 'mark.js'
-import { BookOpen, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock, FileCheck, FlipHorizontal, Hash, ListTree, TextSearch, X } from 'lucide-react'
+import { BookOpen, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Clock, FileCheck, FlipHorizontal, GraduationCap, Hash, ListTree, TextSearch, X } from 'lucide-react'
 import { getSiblings, materialStats } from '../lib/content.js'
 import { extractToc } from '../lib/markdown.js'
 import { escapeRegExp } from '../lib/search.js'
-import { cardsHref, materialHref, subjectHref, testHref } from '../lib/router.js'
+import { cardsHref, examHref, materialHref, subjectHref, testHref } from '../lib/router.js'
 import { getReadingProgress, recordReadingProgress } from '../lib/readingProgress.js'
 import Markdown from './Markdown.jsx'
 import Toc from './Toc.jsx'
@@ -241,7 +241,7 @@ export default function MaterialView({ material, initialQuery }) {
             </button>
           </div>
         )}
-        {(material.cardsCount > 0 || material.hasTest) && (
+        {(material.cardsCount > 0 || material.hasTest || material.hasExamPrep) && (
           <div className="material-actions">
             {material.cardsCount > 0 && (
               <a className="action-button" href={cardsHref(material.id)}>
@@ -255,6 +255,13 @@ export default function MaterialView({ material, initialQuery }) {
                 <FileCheck size={15} aria-hidden="true" />
                 Пройти тест
                 <span className="action-button-count">{material.testCount}</span>
+              </a>
+            )}
+            {material.hasExamPrep && (
+              <a className="action-button" href={examHref(material.id)}>
+                <GraduationCap size={15} aria-hidden="true" />
+                Подготовка к экзамену
+                <span className="action-button-count">{material.examBilets.length}</span>
               </a>
             )}
           </div>

@@ -12,6 +12,7 @@ function parseHash() {
   if (segments[0] === 'm' && segments[1]) return { name: 'material', id: segments[1], query }
   if (segments[0] === 's' && segments[1]) return { name: 'subject', id: segments[1], query }
   if (segments[0] === 'cards' && segments[1]) return { name: 'cards', id: segments[1], query }
+  if (segments[0] === 'exam' && segments[1]) return { name: 'exam', id: segments[1], query }
   if (segments[0] === 'variant') return { name: 'variant', id: null, query }
   if (segments[0] === 'test' && segments[1]) return { name: 'test', id: segments[1], query }
   return { name: 'notfound', id: null, query }
@@ -48,6 +49,11 @@ export function cardsHref(id) {
 
 export function testHref(id) {
   return `#/test/${encodeURIComponent(id)}`
+}
+
+export function examHref(id, query) {
+  const base = `#/exam/${encodeURIComponent(id)}`
+  return query ? `${base}?${query}` : base
 }
 
 // Вариант по всем карточкам: `#/variant?count=12`
