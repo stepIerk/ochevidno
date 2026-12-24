@@ -48,12 +48,12 @@
           "title": "Потоковая контрольная работа(камса)",
           "type": "kr",
           "file": "matan/potokkr.md"
-        },
-        {
+        },{
           "id": "matan-exam-1sem",
           "title": "Экзамен 1 семестр",
           "type": "exam",
-          "file": "matan/exam1sem.md"
+          "file": "matan/exam1sem.md",
+          "examPrep": true
         }
       ]
     },
@@ -118,7 +118,6 @@
           "type": "kr",
           "file": "linal/kr2.md"
         }
-        
       ]
     }
   ]

@@ -1386,6 +1386,8 @@ mark {
 
 .md {
   min-width: 0;
+  /* Сверхширокая строчная формула не должна растягивать страницу по горизонтали. */
+  overflow-x: clip;
   font-size: 16.5px;
   line-height: 1.75;
 }
@@ -2199,8 +2201,26 @@ mark {
   color: var(--muted);
 }
 
+/* Формулы не переносятся по строкам: KaTeX режет формулу на сегменты .base,
+   и браузер иначе переносит между ними. inline-block без overflow обязателен:
+   со скроллом (overflow != visible) браузер выравнивает формулу по нижнему
+   краю вместо базовой линии, и она «плавает» выше текста. */
 .md .katex {
   font-size: 1.06em;
+  white-space: nowrap;
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: baseline;
+}
+
+.md .katex .katex-html {
+  white-space: nowrap;
+}
+
+.md .katex-display > .katex {
+  display: block;
+  max-width: none;
+  overflow: visible;
 }
 
 .md .katex-display {
