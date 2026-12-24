@@ -54,6 +54,12 @@
           "type": "exam",
           "file": "matan/exam1sem.md",
           "examPrep": true
+        },{
+          "id": "matan-exam1sem-short",
+          "title": "Экзамен 1 семестр (для заучивания, кратко)",
+          "type": "exam",
+          "file": "matan/exam1sem-short.md",
+          "examPrep": true
         }
       ]
     },

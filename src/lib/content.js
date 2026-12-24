@@ -119,7 +119,7 @@ const statsCache = new Map()
 export function materialStats(material) {
   if (statsCache.has(material.id)) return statsCache.get(material.id)
   const text = material.raw ? toPlainText(material.raw) : ''
-  const words = text ? text.split(/\\s+/).length : 0
+  const words = text ? text.trim().split(/\s+/).filter(Boolean).length : 0
   const stats = { words, minutes: Math.max(1, Math.round(words / 180)) }
   statsCache.set(material.id, stats)
   return stats
