@@ -33,9 +33,15 @@ let cached = null
 
 function normalize(value) {
   const source = value && typeof value === 'object' ? value : {}
+  // Можно вставлять и базу (/v1), и полный адрес эндпоинта: суффикс
+  // /chat/completions срезается здесь и при построении запроса (ksiChat.js).
   const baseUrl =
     typeof source.baseUrl === 'string' && source.baseUrl.trim()
-      ? source.baseUrl.trim().replace(/\/+$/, '')
+      ? source.baseUrl
+          .trim()
+          .replace(/\/+$/, '')
+          .replace(/\/chat\/completions$/, '')
+          .replace(/\/+$/, '')
       : defaultKsiSettings.baseUrl
   return {
     baseUrl,

@@ -24,7 +24,8 @@ export function ksiErrorMessage(error) {
       return 'Провайдер ограничил запросы (429): исчерпан лимит тарифа или бесплатной модели. Подождите немного и повторите.'
     }
     if (error.kind === 'network') {
-      return 'Не удалось связаться с провайдером. Проверьте адрес base URL, интернет и VPN при необходимости; локальные серверы могут блокировать браузерные запросы по CORS.'
+      const target = error.message && error.message !== 'Failed to fetch' ? ` (${error.message})` : ''
+      return `Не удалось связаться с провайдером${target}. Проверьте адрес base URL (запрос уходит на /chat/completions от него), интернет и VPN при необходимости; локальные серверы могут блокировать браузерные запросы по CORS.`
     }
     if (error.kind === 'bad-response') {
       return 'Провайдер вернул ответ в неожиданном формате. Попробуйте другую модель или провайдера из пресетов в настройках.'
@@ -67,9 +68,19 @@ function contentFromDelta(parsed) {
   return choice?.delta?.content || choice?.message?.content || ''
 }
 
+// Эндпоинт из base URL пользователя. Можно вставлять и базу (/v1), и полный
+// адрес …/chat/completions — суффикс срезается, чтобы не дублировался.
+export function ksiEndpoint(baseUrl) {
+  let base = String(baseUrl ?? '').trim().replace(/\/+$/, '')
+  if (base.endsWith('/chat/completions')) base = base.slice(0, -'/chat/completions'.length).replace(/\/+$/, '')
+  return `${base}/chat/completions`
+}
+
 // Собрать сообщения для провайдера: системный промпт пользователя + блок
 // контекста из материала + история (последние 12 сообщений, чтобы длинные
-// диалоги не взрывали бюджет токенов).
+// диалоги не взрывали бюджет токенов). reasoning_details ассистентских
+// сообщений пробрасываются без изменений: reasoning-модели OpenRouter
+// (z-ai/glm, o-серия и т.п.) требуют их в следующем запросе как есть.
 export function buildKsiMessages(settings, context, history) {
   const system = [
     { role: 'system', content: settings.systemPrompt },
@@ -87,45 +98,44 @@ export function buildKsiMessages(settings, context, history) {
     }
     system.push({ role: 'system', content: parts.join('\n') })
   }
-  const recent = (history ?? []).slice(-12).map((message) => ({
-    role: message.role,
-    content: message.content,
-  }))
+  const recent = (history ?? []).slice(-12).map((message) => {
+    const out = { role: message.role, content: message.content }
+    if (message.role === 'assistant' && Array.isArray(message.reasoningDetails) && message.reasoningDetails.length) {
+      out.reasoning_details = message.reasoningDetails
+    }
+    return out
+  })
   return [...system, ...recent]
 }
 
-// onToken(deltaText) вызывается по мере генерации. Возвращает полный текст.
+// onToken(deltaText) вызывается по мере генерации. Возвращает
+// { text, reasoningDetails } — reasoning_details нужны reasoning-моделям
+// OpenRouter для следующего запроса (пробрасываются вызывающим кодом).
 // AbortError пробрасывается как есть — вызывающий код отличает прерывание от сбоя.
 export async function streamKsiChat({ settings, messages, signal, onToken }) {
-  const baseUrl = settings.baseUrl.replace(/\/+$/, '')
+  const endpoint = ksiEndpoint(settings.baseUrl)
+  // Из браузера шлём только стандартные заголовки: кастомные (HTTP-Referer,
+  // X-Title у OpenRouter) ломают CORS-preflight у части провайдеров, и запрос
+  // падает ещё до сети с «Failed to fetch». temperature тоже не шлём:
+  // reasoning-модели его отклоняют.
   const headers = { 'Content-Type': 'application/json' }
   if (settings.apiKey) headers.Authorization = `Bearer ${settings.apiKey}`
-  // OpenRouter рекомендует эти заголовки (не обязательны, но вежливы). 
-  try {
-    if (new URL(baseUrl).hostname === 'openrouter.ai' && typeof location !== 'undefined') {
-      headers['HTTP-Referer'] = location.origin
-      headers['X-Title'] = 'Ochevidno — Кси'
-    }
-  } catch {
-    // некорректный URL обработает fetch ниже
-  }
 
   let response
   try {
-    response = await fetch(`${baseUrl}/chat/completions`, {
+    response = await fetch(endpoint, {
       method: 'POST',
       headers,
       body: JSON.stringify({
         model: settings.model,
         messages,
         stream: true,
-        temperature: 0.4,
       }),
       signal,
     })
   } catch (error) {
     if (error?.name === 'AbortError') throw error
-    throw new KsiError(error?.message || 'Сеть недоступна', { kind: 'network' })
+    throw new KsiError(endpoint, { kind: 'network' })
   }
 
   if (!response.ok) throwForStatus(response.status, await readErrorDetail(response))
@@ -140,7 +150,8 @@ export async function streamKsiChat({ settings, messages, signal, onToken }) {
     }
     const text = contentFromDelta(body)
     if (text) onToken?.(text)
-    return text
+    const reasoningDetails = body?.choices?.[0]?.message?.reasoning_details
+    return { text, reasoningDetails: Array.isArray(reasoningDetails) ? reasoningDetails : [] }
   }
 
   const consumeSseText = (rawText, state) => {
@@ -166,6 +177,8 @@ export async function streamKsiChat({ settings, messages, signal, onToken }) {
         throw new KsiError(parsed.error.message, { kind: 'http', status: response.status })
       }
       const delta = contentFromDelta(parsed)
+      const reasoningDetails = parsed?.choices?.[0]?.delta?.reasoning_details
+      if (Array.isArray(reasoningDetails)) state.reasoningDetails.push(...reasoningDetails)
       if (delta) {
         state.collected += delta
         onToken?.(delta)
@@ -173,7 +186,7 @@ export async function streamKsiChat({ settings, messages, signal, onToken }) {
     }
   }
 
-  const state = { buffer: '', collected: '', done: false }
+  const state = { buffer: '', collected: '', done: false, reasoningDetails: [] }
 
   if (response.body?.getReader) {
     const reader = response.body.getReader()
@@ -189,7 +202,7 @@ export async function streamKsiChat({ settings, messages, signal, onToken }) {
     } catch (error) {
       if (error?.name === 'AbortError') throw error
       if (error instanceof KsiError) throw error
-      throw new KsiError(error?.message || 'Поток ответа оборвался', { kind: 'network' })
+      throw new KsiError(endpoint, { kind: 'network' })
     } finally {
       try {
         reader.releaseLock()
@@ -197,11 +210,11 @@ export async function streamKsiChat({ settings, messages, signal, onToken }) {
         // уже освобождён
       }
     }
-    return state.collected
+    return { text: state.collected, reasoningDetails: state.reasoningDetails }
   }
 
   // Нет ReadableStream (очень старое окружение) — читаем текст целиком.
   const rawText = await response.text()
   consumeSseText(rawText, state)
-  return state.collected
+  return { text: state.collected, reasoningDetails: state.reasoningDetails }
 }

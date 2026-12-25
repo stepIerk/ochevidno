@@ -10,7 +10,7 @@ import {
   X,
 } from 'lucide-react'
 import { DEFAULT_KSI_SYSTEM_PROMPT, ksiSettingsError, useKsiSettings } from '../lib/ksiSettings.js'
-import { buildKsiMessages, ksiErrorMessage, streamKsiChat } from '../lib/ksiChat.js'
+import { buildKsiMessages, ksiEndpoint, ksiErrorMessage, streamKsiChat } from '../lib/ksiChat.js'
 import { getKsiContextFromElement, getKsiContextFromSelection } from '../lib/ksiContext.js'
 import Markdown from './Markdown.jsx'
 
@@ -79,6 +79,10 @@ function KsiSettingsPanel({ settings, update, onBack }) {
           </button>
         ))}
       </div>
+      <p className="ksi-field-hint">
+        Можно вставить и полный адрес эндпоинта — запрос уйдёт на{' '}
+        <code>{ksiEndpoint(settings.baseUrl)}</code>.
+      </p>
 
       <label className="ksi-field" htmlFor="ksi-api-key">
         Ключ провайдера
@@ -307,7 +311,7 @@ export default function KsiAssistant() {
       setMessages((prev) => [...prev, { role: 'assistant', content: '', pending: true }])
       let gotAny = false
       try {
-        await streamKsiChat({
+        const result = await streamKsiChat({
           settings,
           messages: buildKsiMessages(settings, activeContext, history),
           signal: controller.signal,
@@ -324,7 +328,16 @@ export default function KsiAssistant() {
         setMessages((prev) => {
           const next = [...prev]
           const last = next[next.length - 1]
-          if (last?.role === 'assistant') next[next.length - 1] = { ...last, pending: false }
+          if (last?.role === 'assistant') {
+            next[next.length - 1] = {
+              ...last,
+              pending: false,
+              // reasoning-модели (OpenRouter) требуют проброса reasoning_details
+              // в следующем запросе без изменений — сохраняем на сообщении.
+              reasoningDetails:
+                result?.reasoningDetails?.length > 0 ? result.reasoningDetails : last.reasoningDetails,
+            }
+          }
           return next
         })
       } catch (error) {
