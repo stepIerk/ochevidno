@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowUpRight, Check, ChevronDown, Copy, Flame, FolderOpen, Sparkles, Zap } from 'lucide-react'
+import { ArrowUpRight, Check, ChevronDown, Copy, Flame, FolderOpen, Zap } from 'lucide-react'
 import { allMaterials, site, subjects, typeLabel } from '../lib/content.js'
 import { getTestStats } from '../lib/stats.js'
 import {
@@ -206,10 +206,11 @@ export default function Home() {
       <span className="home-theta" aria-hidden="true">Θ</span>
       <section className="hero">
         <p className="hero-badge hero-badge-kolyuchka">
-          <span className="hero-badge-version">v2</span>
-          <Sparkles size={18} aria-hidden="true" />
+          <span className="hero-badge-version">v2.5</span>
+          <span className="hero-badge-glyph" aria-hidden="true">Ξ</span>
           <span>
-            Добавлена <strong>Колючка</strong> — голосовая проверка карточек
+            Добавлен ии ассистент <strong>Кси</strong> — 
+            подробные объяснения
           </span>
         </p>
         <h1>{site.title}</h1>

@@ -485,7 +485,14 @@ kbd {
 
 .hero-badge-kolyuchka .hero-badge-version {
   padding: 3px 11px;
-  font-size: 18px;
+  font-size: 13px;
+}
+
+.hero-badge-glyph {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
 }
 
 .hero-kolyuchka-bar {
@@ -1864,6 +1871,557 @@ mark {
 
   .exam-bilet-card:hover {
     transform: none;
+  }
+}
+
+/* ---------- ассистент Кси ---------- */
+
+.ksi-popover {
+  position: fixed;
+  z-index: 1400;
+}
+
+.ksi-popover.is-above {
+  transform: translate(-50%, -100%);
+}
+
+.ksi-popover.is-below {
+  transform: translateX(-50%);
+}
+
+.ksi-popover-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 1px solid var(--fg);
+  border-radius: 999px;
+  background: var(--fg);
+  color: var(--bg);
+  font-size: 13px;
+  font-weight: 650;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+  animation: ksi-pop 0.16s ease;
+  white-space: nowrap;
+}
+
+.ksi-popover-btn:hover {
+  opacity: 0.88;
+}
+
+@keyframes ksi-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.ksi-backdrop {
+  display: none;
+}
+
+.ksi-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 1500;
+  display: flex;
+  flex-direction: column;
+  width: min(440px, 100vw);
+  height: 100dvh;
+  border-left: 1px solid var(--border);
+  border-radius: 20px 0 0 20px;
+  background: var(--bg);
+  box-shadow: -16px 0 44px rgba(0, 0, 0, 0.16);
+  animation: ksi-slide-in 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes ksi-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.ksi-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 12px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.ksi-avatar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--fg);
+  color: var(--bg);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.ksi-glyph {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.ksi-empty-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 12px;
+  border-radius: 50%;
+  background: var(--fg);
+  color: var(--bg);
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 25px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.ksi-head-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.ksi-title {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.ksi-context-chip {
+  overflow: hidden;
+  font-size: 11.5px;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ksi-head .icon-button.is-active {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+.ksi-context {
+  margin: 10px 12px 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-soft);
+  font-size: 12.5px;
+}
+
+.ksi-context summary {
+  cursor: pointer;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ksi-context-body {
+  max-height: 132px;
+  overflow-y: auto;
+  margin-top: 6px;
+  color: var(--muted);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.ksi-context-body p {
+  margin: 0.3em 0;
+}
+
+.ksi-messages {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  padding: 14px 12px;
+}
+
+.ksi-empty {
+  margin: auto 0;
+  padding: 20px 8px;
+}
+
+.ksi-empty-title {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 650;
+  color: var(--fg);
+}
+
+.ksi-empty-text {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.ksi-suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.ksi-msg {
+  max-width: 88%;
+  padding: 10px 13px;
+  font-size: 14.5px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.ksi-msg-user {
+  align-self: flex-end;
+  border-radius: 16px 16px 4px 16px;
+  background: var(--fg);
+  color: var(--bg);
+  white-space: pre-wrap;
+}
+
+.ksi-msg-assistant {
+  align-self: flex-start;
+  padding: 8px 14px 6px;
+  border: 1px solid var(--border);
+  border-radius: 16px 16px 16px 4px;
+  background: var(--bg-soft);
+}
+
+.ksi-msg-md {
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+
+.ksi-msg-md > :first-child {
+  margin-top: 0;
+}
+
+.ksi-msg-md > :last-child {
+  margin-bottom: 0.5em;
+}
+
+.ksi-stopped {
+  display: inline-block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-style: italic;
+  color: var(--muted);
+}
+
+.ksi-thinking {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.ksi-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+  animation: ksi-dot 1.2s ease-in-out infinite;
+}
+
+.ksi-dot:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.ksi-dot:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes ksi-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+.ksi-error {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.ksi-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Композер — одна плавающая «пилюля»: textarea без рамки внутри, кнопка
+   кругом в правом нижнем углу, фокус подсвечивает всю пилюлю целиком. */
+.ksi-composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  margin: 4px 12px 0;
+  padding: 5px 6px 5px 4px;
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: var(--bg-soft);
+  transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.ksi-composer:focus-within {
+  background: var(--bg);
+  border-color: var(--border-strong);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--fg) 8%, transparent);
+}
+
+.ksi-composer-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 24px;
+  max-height: 140px;
+  padding: 8px 4px 8px 14px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.45;
+  resize: none;
+  field-sizing: content;
+  scrollbar-width: thin;
+}
+
+.ksi-composer-input:focus {
+  outline: none;
+}
+
+.ksi-send-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  min-width: 34px;
+  margin-bottom: 1px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--fg) 12%, transparent);
+  color: var(--muted);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease, transform 0.12s ease;
+}
+
+.ksi-send-btn:not(:disabled) {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+.ksi-send-btn:not(:disabled):hover {
+  opacity: 0.85;
+}
+
+.ksi-send-btn:not(:disabled):active {
+  transform: scale(0.94);
+}
+
+.ksi-send-btn:disabled {
+  cursor: default;
+}
+
+.ksi-send-btn.is-stop {
+  height: 34px;
+  min-width: 0;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--fg);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ksi-send-btn.is-stop:hover {
+  background: var(--bg-soft);
+  opacity: 1;
+}
+
+.ksi-composer-hint {
+  margin: 0;
+  padding: 6px 18px 10px;
+  padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.ksi-settings {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  padding: 14px 16px 20px;
+}
+
+.ksi-settings-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ksi-settings-title {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.ksi-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.ksi-input {
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--bg-soft);
+  color: var(--fg);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.ksi-input:hover {
+  border-color: var(--border);
+}
+
+.ksi-input:focus {
+  outline: none;
+  border-color: var(--border-strong);
+  background: var(--bg);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--fg) 8%, transparent);
+}
+
+.ksi-prompt-input {
+  height: auto;
+  min-height: 170px;
+  padding: 10px;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.ksi-preset-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: -4px;
+}
+
+.ksi-field-hint {
+  margin: -4px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.ksi-prompt-reset {
+  align-self: flex-start;
+}
+
+.ksi-settings-note {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.ksi-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+@media (max-width: 640px) {
+  .ksi-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1490;
+    display: block;
+    background: var(--overlay);
+  }
+
+  .ksi-drawer {
+    width: 100vw;
+    border-left: none;
+    border-radius: 0;
+    animation-name: ksi-slide-in-mobile;
+  }
+
+  @keyframes ksi-slide-in-mobile {
+    from {
+      transform: translateX(100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+
+  .ksi-msg {
+    max-width: 94%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ksi-popover-btn,
+  .ksi-drawer,
+  .ksi-dot {
+    animation: none;
   }
 }
 

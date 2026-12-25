@@ -12,6 +12,7 @@ const CardsPage = lazy(() => import('./components/CardsPage.jsx'))
 const VariantCardsPage = lazy(() => import('./components/VariantCardsPage.jsx'))
 const TestPage = lazy(() => import('./components/TestPage.jsx'))
 const ExamPrepPage = lazy(() => import('./components/ExamPrepPage.jsx'))
+const KsiAssistant = lazy(() => import('./components/KsiAssistant.jsx'))
 
 function NotFound({ message }) {
   return (
@@ -150,6 +151,9 @@ export default function App() {
         </div>
       </footer>
       {paletteOpen && <SearchPalette onClose={() => setPaletteOpen(false)} />}
+      <Suspense fallback={null}>
+        <KsiAssistant />
+      </Suspense>
     </>
   )
 }
