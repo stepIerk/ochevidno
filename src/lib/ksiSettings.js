@@ -25,7 +25,20 @@ export const defaultKsiSettings = {
   baseUrl: 'https://openrouter.ai/api/v1',
   apiKey: '',
   model: '',
+  // Модели, которые пользователь сам вводил раньше (свежие сверху, до 12) —
+  // для быстрого переключения между своими частыми моделями.
+  userModels: [],
   systemPrompt: DEFAULT_KSI_SYSTEM_PROMPT,
+}
+
+const MAX_USER_MODELS = 12
+
+// Добавить модель в список пользователя: дедуп, свежая — первой, кап длины списка.
+export function addKsiUserModel(list, model) {
+  const value = String(model ?? '').trim()
+  const existing = Array.isArray(list) ? list.filter((item) => item !== value) : []
+  if (!value) return existing.slice(0, MAX_USER_MODELS)
+  return [value, ...existing].slice(0, MAX_USER_MODELS)
 }
 
 let listeners = new Set()
@@ -43,10 +56,17 @@ function normalize(value) {
           .replace(/\/chat\/completions$/, '')
           .replace(/\/+$/, '')
       : defaultKsiSettings.baseUrl
+  const userModels = Array.isArray(source.userModels)
+    ? [...new Set(source.userModels.map((item) => String(item).trim()).filter(Boolean))].slice(
+        0,
+        MAX_USER_MODELS,
+      )
+    : []
   return {
     baseUrl,
     apiKey: typeof source.apiKey === 'string' ? source.apiKey.trim() : '',
     model: typeof source.model === 'string' ? source.model.trim() : '',
+    userModels,
     systemPrompt:
       typeof source.systemPrompt === 'string' && source.systemPrompt.trim()
         ? source.systemPrompt

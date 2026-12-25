@@ -9,7 +9,12 @@ import {
   Square,
   X,
 } from 'lucide-react'
-import { DEFAULT_KSI_SYSTEM_PROMPT, ksiSettingsError, useKsiSettings } from '../lib/ksiSettings.js'
+import {
+  DEFAULT_KSI_SYSTEM_PROMPT,
+  addKsiUserModel,
+  ksiSettingsError,
+  useKsiSettings,
+} from '../lib/ksiSettings.js'
 import { buildKsiMessages, ksiEndpoint, ksiErrorMessage, streamKsiChat } from '../lib/ksiChat.js'
 import { getKsiContextFromElement, getKsiContextFromSelection } from '../lib/ksiContext.js'
 import Markdown from './Markdown.jsx'
@@ -43,6 +48,11 @@ const MODEL_SUGGESTIONS = [
 
 function KsiSettingsPanel({ settings, update, onBack }) {
   const [showKey, setShowKey] = useState(false)
+  const rememberModel = () => {
+    const model = settings.model.trim()
+    if (model) update({ userModels: addKsiUserModel(settings.userModels, model) })
+  }
+  const modelSuggestions = [...new Set([...(settings.userModels ?? []), ...MODEL_SUGGESTIONS])]
   return (
     <div className="ksi-settings">
       <div className="ksi-settings-head">
@@ -115,17 +125,41 @@ function KsiSettingsPanel({ settings, update, onBack }) {
           placeholder="Например, openai/gpt-4o-mini"
           value={settings.model}
           onChange={(event) => update({ model: event.target.value })}
+          onBlur={rememberModel}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault()
+              event.currentTarget.blur()
+            }
+          }}
           list="ksi-model-presets"
         />
         <datalist id="ksi-model-presets">
-          {MODEL_SUGGESTIONS.map((model) => (
+          {modelSuggestions.map((model) => (
             <option key={model} value={model} />
           ))}
         </datalist>
       </label>
       <p className="ksi-field-hint">
         Название пишется точно как id у провайдера: у OpenRouter это, например, «openai/gpt-4o-mini» или «deepseek/deepseek-chat».
+        Введённые вами модели запоминаются — ниже можно быстро переключаться между своими.
       </p>
+      {settings.userModels?.length > 0 && (
+        <div className="ksi-preset-row" role="group" aria-label="Ваши модели">
+          {settings.userModels.map((model) => (
+            <button
+              key={model}
+              type="button"
+              className={`chip${settings.model === model ? ' is-active' : ''}`}
+              onClick={() => update({ model })}
+              title={model}
+              aria-pressed={settings.model === model}
+            >
+              {model}
+            </button>
+          ))}
+        </div>
+      )}
 
       <label className="ksi-field" htmlFor="ksi-system-prompt">
         Системный промпт
@@ -383,12 +417,16 @@ export default function KsiAssistant() {
       const text = rawText.trim()
       if (!text || streaming) return false
       if (!validateSettings()) return false
+      const remembered = addKsiUserModel(settings.userModels, settings.model)
+      if (remembered.join('\u0001') !== (settings.userModels ?? []).join('\u0001')) {
+        updateSettings({ userModels: remembered })
+      }
       const history = [...messages, { role: 'user', content: text }]
       setMessages(history)
       runExchange(history)
       return true
     },
-    [messages, streaming, runExchange, validateSettings],
+    [messages, streaming, runExchange, validateSettings, settings, updateSettings],
   )
 
   const retry = useCallback(() => {
